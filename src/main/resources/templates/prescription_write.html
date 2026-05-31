@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Write Prescription - PharmaOPD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f8fafc;
+        }
+
+        .rx-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.06);
+        }
+
+        .med-row {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 10px;
+            border: 1.5px solid #e2e8f0;
+            padding: 8px 12px;
+        }
+
+        .btn-add-row {
+            border: 2px dashed #2563eb;
+            background: transparent;
+            color: #2563eb;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .check-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body class="py-4">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-0">Write Prescription</h3>
+                <p class="text-muted small mb-0">Patient: <strong th:text="${patient.name}">Patient</strong> | UHID:
+                    <span th:text="${patient.uhid}">UHID</span></p>
+            </div>
+            <a th:href="@{/patients/view/{id}(id=${patient.id})}"
+                class="btn btn-outline-secondary rounded-pill">Back</a>
+        </div>
+
+        <form th:action="@{/prescriptions/save}" method="post" id="rxForm">
+            <input type="hidden" name="patient.id" th:value="${patient.id}">
+            <div class="rx-card p-4 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium">Doctor</label>
+                        <select name="doctor.id" class="form-select">
+                            <option th:each="doc : ${doctors}" th:value="${doc.id}"
+                                th:text="${doc.name + ' - ' + doc.specialization}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-medium">Diagnosis</label>
+                        <input type="text" name="diagnosis" class="form-control"
+                            placeholder="Primary diagnosis / complaint">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-medium">Clinical Notes</label>
+                        <textarea name="clinicalNotes" class="form-control" rows="2"
+                            placeholder="Clinical observations..."></textarea>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium">Follow-up Date</label>
+                        <input type="date" name="followUpDate" class="form-control">
+                    </div>
+                </div>
+            </div>
+
+            <div class="rx-card p-4 mb-4">
+                <h5 class="fw-bold mb-3">Medicines <span class="badge bg-primary rounded-pill" id="medCount">0</span>
+                </h5>
+                <div id="medRows"></div>
+                <button type="button" class="btn-add-row w-100 mt-2" onclick="addRow()">
+                    <i class="bi bi-plus-lg me-2"></i>Add Medicine
+                </button>
+            </div>
+
+            <div class="rx-card p-4 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Investigations / Tests Recommended</label>
+                        <textarea name="investigations" class="form-control" rows="3"
+                            placeholder="CBC, LFT, Urine R/E, X-Ray etc."></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-medium">Doctor Remarks / Advice</label>
+                        <textarea name="doctorRemarks" class="form-control" rows="3"
+                            placeholder="Rest, diet, lifestyle advice..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-3 justify-content-end">
+                <button type="submit" class="btn btn-primary px-5 rounded-pill fw-bold"><i
+                        class="bi bi-save me-2"></i>Save Prescription</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let rowCount = 0;
+        function addRow() {
+            let i = rowCount++;
+            let html = `<div class="med-row" id="row${i}">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="small fw-medium">Medicine Name</label>
+                <input type="text" name="items[${i}].medicineName" class="form-control form-control-sm" placeholder="Medicine name" required>
+            </div>
+            <div class="col-md-1">
+                <label class="small fw-medium">Dosage</label>
+                <input type="text" name="items[${i}].dosage" class="form-control form-control-sm" placeholder="1 Tab">
+            </div>
+            <div class="col-md-2">
+                <label class="small fw-medium">Frequency</label>
+                <select name="items[${i}].frequency" class="form-select form-select-sm">
+                    <option value="1-0-1">1-0-1 (2x)</option>
+                    <option value="1-1-1">1-1-1 (3x)</option>
+                    <option value="0-0-1">0-0-1 (Night)</option>
+                    <option value="1-0-0">1-0-0 (Morning)</option>
+                    <option value="SOS">SOS</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="small fw-medium">Duration</label>
+                <input type="text" name="items[${i}].duration" class="form-control form-control-sm" placeholder="5 Days">
+            </div>
+            <div class="col-md-2">
+                <label class="small fw-medium">Meal Instruction</label>
+                <select name="items[${i}].mealInstruction" class="form-select form-select-sm">
+                    <option value="Before Food">Before Food</option>
+                    <option value="After Food">After Food</option>
+                    <option value="With Food">With Food</option>
+                    <option value="Empty Stomach">Empty Stomach</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="button" class="btn btn-sm text-danger" onclick="$('#row${i}').remove(); updateCount()"><i class="bi bi-x-circle"></i></button>
+            </div>
+        </div>
+    </div>`;
+            $('#medRows').append(html);
+            updateCount();
+        }
+        function updateCount() { $('#medCount').text($('.med-row').length); }
+        addRow(); // Start with one row
+    </script>
+</body>
+
+</html>
