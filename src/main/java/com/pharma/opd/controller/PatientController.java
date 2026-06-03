@@ -22,9 +22,10 @@ public class PatientController {
     public String list(@RequestParam(required = false) String search, Model model) {
         List<Patient> patients;
         if (search != null && !search.isBlank()) {
-            patients = patientRepository.findByNameContainingIgnoreCaseOrMobileContaining(search, search);
+            patients = patientRepository
+                    .findByDeletedFalseAndNameContainingIgnoreCaseOrDeletedFalseAndMobileContaining(search, search);
         } else {
-            patients = patientRepository.findAll();
+            patients = patientRepository.findByDeletedFalse();
         }
         model.addAttribute("patients", patients);
         model.addAttribute("search", search);
@@ -62,13 +63,15 @@ public class PatientController {
 
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable Long id) {
-        patientRepository.deleteById(id);
+        Patient patient = patientRepository.findById(id).orElseThrow();
+        patient.setDeleted(true);
+        patientRepository.save(patient);
         return "redirect:/patients/list";
     }
 
     @GetMapping("/api/search")
     @ResponseBody
     public List<Patient> searchApi(@RequestParam String q) {
-        return patientRepository.findByNameContainingIgnoreCaseOrMobileContaining(q, q);
+        return patientRepository.findByDeletedFalseAndNameContainingIgnoreCaseOrDeletedFalseAndMobileContaining(q, q);
     }
 }

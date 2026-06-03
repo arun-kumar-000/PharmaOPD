@@ -5,7 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
-    List<Patient> findByNameContainingIgnoreCaseOrMobileContaining(String name, String mobile);
+    List<Patient> findByDeletedFalse();
 
-    boolean existsByUhid(String uhid);
+    List<Patient> findByDeletedFalseAndNameContainingIgnoreCaseOrDeletedFalseAndMobileContaining(String name,
+            String mobile);
+
+    boolean existsByUhidAndDeletedFalse(String uhid);
 }

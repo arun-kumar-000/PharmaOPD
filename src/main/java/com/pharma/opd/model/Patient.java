@@ -58,6 +58,7 @@ public class Patient {
     private String emergencyContact;
     private String emergencyContactName;
 
+    private boolean deleted = false;
     private LocalDateTime registrationDate;
 
     @PrePersist
