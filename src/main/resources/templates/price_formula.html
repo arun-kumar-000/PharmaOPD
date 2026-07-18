@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Price Formula Master — PharmaOPD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f0f4f9;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            padding: 1.4rem 2rem;
+            border-radius: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+        }
+
+        /* Formula preview pill */
+        .formula-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: .88rem;
+        }
+
+        .formula-pill.purchase {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .formula-pill.mrp {
+            background: #fef9c3;
+            color: #b45309;
+        }
+
+        /* Toggle switch */
+        .default-badge {
+            background: #4f46e5;
+            color: #fff;
+            border-radius: 20px;
+            padding: 2px 12px;
+            font-size: .73rem;
+            font-weight: 700;
+        }
+
+        /* Builder card */
+        .builder-card {
+            background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+            border: 1.5px solid #c7d2fe;
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+        }
+
+        .formula-preview-box {
+            background: #fff;
+            border: 1.5px dashed #a5b4fc;
+            border-radius: 12px;
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #4f46e5;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+        }
+
+        /* Table */
+        .formula-table thead th {
+            font-size: .72rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            border: none;
+            padding: 10px 12px;
+        }
+
+        .formula-table tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .formula-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .formula-table td {
+            padding: 12px;
+            vertical-align: middle;
+        }
+
+        .example-box {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: .82rem;
+            color: #475569;
+        }
+
+        .example-box .ex-num {
+            font-weight: 700;
+            color: #4f46e5;
+            font-size: 1rem;
+        }
+
+        /* Segment control for base field */
+        .seg-ctrl {
+            display: flex;
+            background: #e2e8f0;
+            border-radius: 10px;
+            padding: 3px;
+        }
+
+        .seg-ctrl label {
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: .85rem;
+            color: #475569;
+            margin: 0;
+            transition: all .2s;
+        }
+
+        .seg-ctrl input[type=radio] {
+            display: none;
+        }
+
+        .seg-ctrl input[type=radio]:checked+label {
+            background: #fff;
+            color: #4f46e5;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
+        }
+
+        .op-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            cursor: pointer;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .op-btn.active-add {
+            border-color: #16a34a;
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .op-btn.active-sub {
+            border-color: #dc2626;
+            background: #fee2e2;
+            color: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-fluid py-4 px-4" style="max-width:1100px">
+
+        <!-- Header -->
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold mb-0"><i class="bi bi-calculator me-2"></i>Price Formula Master</h4>
+                <small class="opacity-75">Define formulas to auto-calculate sale price from Purchase Price or
+                    MRP</small>
+            </div>
+            <a href="/dashboard" class="btn btn-outline-light rounded-pill px-3 btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- LEFT: Formula Builder -->
+            <div class="col-lg-5">
+                <div class="card p-4">
+                    <div class="fw-bold mb-3 text-primary">
+                        <i class="bi bi-plus-circle me-2"></i>Add New Formula
+                    </div>
+
+                    <div class="builder-card">
+                        <!-- Live Preview -->
+                        <div class="formula-preview-box mb-3" id="previewBox">
+                            <i class="bi bi-magic me-2 text-muted"></i><span id="previewText">Configure below…</span>
+                        </div>
+
+                        <form id="addFormulaForm" th:action="@{/price-formula/save}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <input type="hidden" id="hid_id" name="id">
+
+                            <!-- Formula Name -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Formula Name <span
+                                        class="text-muted small">(optional)</span></label>
+                                <input type="text" id="fld_name" name="name" class="form-control"
+                                    placeholder="e.g. Standard Retail Margin" autocomplete="off">
+                            </div>
+
+                            <!-- Base Field Toggle -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Calculate from</label>
+                                <div class="seg-ctrl">
+                                    <input type="radio" id="base_pp" name="baseField" value="PURCHASE_PRICE" checked
+                                        onchange="updatePreview()">
+                                    <label for="base_pp"><i class="bi bi-bag me-1"></i>Purchase Price</label>
+                                    <input type="radio" id="base_mrp" name="baseField" value="MRP"
+                                        onchange="updatePreview()">
+                                    <label for="base_mrp"><i class="bi bi-tag me-1"></i>MRP</label>
+                                </div>
+                            </div>
+
+                            <!-- Operation -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Operation</label>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <button type="button" id="btnAdd" class="op-btn active-add"
+                                        onclick="setOp('ADD')">+</button>
+                                    <button type="button" id="btnSub" class="op-btn"
+                                        onclick="setOp('SUBTRACT')">−</button>
+                                    <span class="text-muted small ms-2">Apply this % to the base</span>
+                                </div>
+                                <input type="hidden" id="fld_op" name="operation" value="ADD">
+                            </div>
+
+                            <!-- Percentage -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Percentage (%)</label>
+                                <div class="input-group">
+                                    <input type="number" id="fld_pct" name="percentage" class="form-control" min="0"
+                                        max="999" step="0.01" value="20" oninput="updatePreview()"
+                                        placeholder="e.g. 20">
+                                    <span class="input-group-text fw-bold">%</span>
+                                </div>
+                            </div>
+
+                            <!-- Example calculation -->
+                            <div class="example-box mb-3" id="exampleBox">
+                                <div class="text-muted small mb-1">Example (Purchase=₹8, MRP=₹15):</div>
+                                <span id="exampleText">₹8 + 20% = <span class="ex-num">₹9.60</span></span>
+                            </div>
+
+                            <!-- Set as Default -->
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="fld_default" name="defaultFormula"
+                                    value="true">
+                                <label class="form-check-label fw-semibold" for="fld_default">
+                                    <i class="bi bi-star me-1 text-warning"></i>Set as default formula
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold py-2">
+                                <i class="bi bi-check2-circle me-2"></i>Save Formula
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- How it works -->
+                    <div class="mt-4 p-3 rounded-3" style="background:#f8fafc; font-size:.82rem; color:#475569;">
+                        <div class="fw-bold mb-2 text-dark"><i class="bi bi-info-circle me-1 text-primary"></i>How it
+                            works</div>
+                        <ul class="mb-0 ps-3">
+                            <li><strong>Purchase + 20%</strong> → if Purchase = ₹8, Sale = ₹9.60</li>
+                            <li><strong>MRP − 10%</strong> → if MRP = ₹15, Sale = ₹13.50</li>
+                            <li>In Purchase Entry, each item has a <strong>formula toggle</strong></li>
+                            <li>Toggle <span class="badge bg-success">ON</span> = auto-price | <span
+                                    class="badge bg-secondary">OFF</span> = manual price</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Formula List -->
+            <div class="col-lg-7">
+                <div class="card p-4">
+                    <div class="fw-bold mb-3 text-primary">
+                        <i class="bi bi-list-check me-2"></i>Saved Formulas
+                        <span class="badge bg-primary ms-1" th:text="${#lists.size(formulas)}">0</span>
+                    </div>
+
+                    <!-- Empty state -->
+                    <div th:if="${#lists.isEmpty(formulas)}" class="text-center py-5 text-muted">
+                        <i class="bi bi-calculator fs-1 d-block mb-2 opacity-25"></i>
+                        <div>No formulas yet. Create your first one on the left!</div>
+                    </div>
+
+                    <!-- Formula table -->
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(formulas)}">
+                        <table class="table formula-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Formula</th>
+                                    <th>Example (₹8 / ₹15)</th>
+                                    <th class="text-center">Default</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="f : ${formulas}">
+                                    <td>
+                                        <div class="fw-bold" th:text="${f.name ?: f.describe()}"></div>
+                                        <div th:with="base=${f.baseField == 'MRP' ? 'MRP' : 'Purchase'},
+                                                  op=${f.operation == 'SUBTRACT' ? ' − ' : ' + '}">
+                                            <span
+                                                th:class="'formula-pill ' + (${f.baseField == 'MRP'} ? 'mrp' : 'purchase')">
+                                                <i
+                                                    th:class="'bi ' + (${f.baseField == 'MRP'} ? 'bi-tag' : 'bi-bag')"></i>
+                                                <span th:text="${base + op + f.percentage + '%'}"></span>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="text-muted small"
+                                            th:with="base=${f.baseField == 'MRP' ? 15 : 8},
+                                                  result=${f.operation == 'SUBTRACT' ? base - base*(f.percentage/100) : base + base*(f.percentage/100)}">
+                                            ₹<span th:text="${#numbers.formatDecimal(base,1,2)}"></span>
+                                            <span th:text="${f.operation == 'SUBTRACT' ? ' − ' : ' + '}"></span>
+                                            <span th:text="${f.percentage}"></span>%
+                                            = <strong class="text-primary">₹<span
+                                                    th:text="${#numbers.formatDecimal(result,1,2)}"></span></strong>
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span th:if="${f.defaultFormula}" class="default-badge">
+                                            <i class="bi bi-star-fill me-1"></i>Default
+                                        </span>
+                                        <form th:unless="${f.defaultFormula}"
+                                            th:action="@{/price-formula/set-default/{id}(id=${f.id})}" method="post"
+                                            class="d-inline">
+                                            <input type="hidden" th:name="${_csrf.parameterName}"
+                                                th:value="${_csrf.token}">
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill"
+                                                title="Set as default">
+                                                <i class="bi bi-star"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td class="text-end">
+                                        <button
+                                            class="btn btn-outline-primary btn-sm rounded-pill me-1 edit-formula-btn"
+                                            th:data-id="${f.id}" th:data-name="${f.name ?: ''}"
+                                            th:data-base="${f.baseField}" th:data-op="${f.operation}"
+                                            th:data-pct="${f.percentage}" th:data-def="${f.defaultFormula}"
+                                            title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form th:action="@{/price-formula/delete/{id}(id=${f.id})}" method="post"
+                                            class="d-inline">
+                                            <input type="hidden" th:name="${_csrf.parameterName}"
+                                                th:value="${_csrf.token}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill"
+                                                onclick="return confirm('Delete this formula?')" title="Delete">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Usage tip -->
+                    <div class="mt-4 p-3 rounded-3" style="background:#eef2ff; font-size:.82rem;">
+                        <i class="bi bi-lightbulb text-primary me-1"></i>
+                        <strong>Tip:</strong> In Purchase Entry, each medicine row has a
+                        <span class="badge" style="background:#4f46e5">⚡ Formula</span> toggle.
+                        When ON, the Sale Price is auto-computed from the active formula.
+                        Turn it OFF to set a fixed price manually for that item.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentOp = 'ADD';
+
+        function setOp(op) {
+            currentOp = op;
+            document.getElementById('fld_op').value = op;
+            document.getElementById('btnAdd').className = 'op-btn' + (op === 'ADD' ? ' active-add' : '');
+            document.getElementById('btnSub').className = 'op-btn' + (op === 'SUBTRACT' ? ' active-sub' : '');
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const base = document.querySelector('input[name="baseField"]:checked')?.value || 'PURCHASE_PRICE';
+            const pct = parseFloat(document.getElementById('fld_pct').value) || 0;
+            const op = currentOp;
+
+            const baseLabel = base === 'MRP' ? 'MRP' : 'Purchase';
+            const opSym = op === 'SUBTRACT' ? ' − ' : ' + ';
+            const preview = `${baseLabel}${opSym}${pct}%`;
+
+            document.getElementById('previewText').textContent = preview;
+            document.getElementById('previewBox').style.background = op === 'SUBTRACT' ? '#fef2f2' : '#f0fdf4';
+            document.getElementById('previewBox').style.color = op === 'SUBTRACT' ? '#dc2626' : '#16a34a';
+
+            // Example calculation
+            const exPP = 8, exMRP = 15;
+            const exBase = base === 'MRP' ? exMRP : exPP;
+            const exResult = op === 'SUBTRACT'
+                ? exBase - exBase * (pct / 100)
+                : exBase + exBase * (pct / 100);
+
+            const baseStr = base === 'MRP' ? 'MRP=₹' + exMRP : 'Purchase=₹' + exPP;
+            document.getElementById('exampleText').innerHTML =
+                `${baseStr} ${opSym} ${pct}% = <span class="ex-num">₹${exResult.toFixed(2)}</span>`;
+        }
+
+        function editFormula(id, name, baseField, operation, pct, isDef) {
+            document.getElementById('hid_id').value = id;
+            document.getElementById('fld_name').value = name || '';
+            document.getElementById('fld_pct').value = pct;
+            document.getElementById('fld_default').checked = isDef;
+
+            // Base field
+            document.querySelectorAll('input[name="baseField"]').forEach(r => {
+                r.checked = r.value === baseField;
+            });
+
+            // Operation
+            setOp(operation);
+            updatePreview();
+
+            // Scroll to form
+            document.getElementById('addFormulaForm').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Delegated click handler for edit buttons (avoids th:onclick quote issues)
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.edit-formula-btn');
+            if (!btn) return;
+            editFormula(
+                btn.dataset.id,
+                btn.dataset.name,
+                btn.dataset.base,
+                btn.dataset.op,
+                parseFloat(btn.dataset.pct),
+                btn.dataset.def === 'true'
+            );
+        });
+
+        // Init preview
+        updatePreview();
+    </script>
+</body>
+
+</html>

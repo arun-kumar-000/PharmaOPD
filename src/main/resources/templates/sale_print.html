@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Invoice #' + ${sale.invoiceNumber} + ' — ' + ${companyName}">Print Bill</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            color: #1e293b;
+            background: #fff;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: #fff;
+            }
+
+            .doc {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+            }
+        }
+
+        .print-toolbar {
+            background: #2563eb;
+            color: #fff;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .print-toolbar button {
+            background: #fff;
+            color: #2563eb;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 18px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .doc {
+            max-width: 210mm;
+            margin: 20px auto;
+            padding: 20mm;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 15px;
+        }
+
+        .company-info .name {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+
+        .company-info .sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .bill-title {
+            text-align: right;
+        }
+
+        .bill-title .label {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .bill-title .meta {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .client-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .client-box {
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .box-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .box-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .box-sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+
+        .items-table thead {
+            background: #f1f5f9;
+        }
+
+        .items-table th {
+            padding: 10px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .items-table td {
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+        }
+
+        .items-table .right {
+            text-align: right;
+        }
+
+        .summary-wrapper {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .summary-box {
+            width: 280px;
+        }
+
+        .sum-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .sum-row.total {
+            background: #2563eb;
+            color: #fff;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 16px;
+            margin-top: 10px;
+            padding: 12px 10px;
+        }
+
+        .sum-row.gst {
+            font-size: 11px;
+            color: #64748b;
+            border: none;
+            padding: 2px 10px;
+        }
+
+        .footer {
+            margin-top: 40px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-note {
+            font-size: 11px;
+            color: #94a3b8;
+            font-style: italic;
+            max-width: 60%;
+        }
+
+        .sign-area {
+            text-align: center;
+        }
+
+        .sign-line {
+            border-top: 1px solid #1e293b;
+            width: 150px;
+            margin-top: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            padding-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="print-toolbar no-print">
+        <div><strong>RETAIL INVOICE</strong> — #<span th:text="${sale.invoiceNumber}"></span></div>
+        <div>
+            <button onclick="window.print()">🖨️ Print Invoice</button>
+            <button onclick="window.close()" style="background:#f1f5f9;color:#334155;margin-left:10px">✕ Close</button>
+        </div>
+    </div>
+
+    <div class="doc">
+        <div class="doc-header">
+            <div class="company-info">
+                <div class="name" th:text="${companyName}">PharmaOPD Clinic</div>
+                <div class="sub" th:text="${companyGstin}">GSTIN: 27AABCP1234A1Z5</div>
+                <div class="sub">Healthcare Pharmacy & Medicine Centre</div>
+            </div>
+            <div class="bill-title">
+                <div class="label">RETAIL INVOICE</div>
+                <div class="meta">Invoice No: <strong th:text="${sale.invoiceNumber}"></strong></div>
+                <div class="meta">Date: <strong
+                        th:text="${#temporals.format(sale.saleDate, 'dd-MM-yyyy HH:mm')}"></strong></div>
+            </div>
+        </div>
+
+        <div class="client-grid">
+            <div class="client-box">
+                <div class="box-label">Billed To</div>
+                <div class="box-name" th:text="${sale.patientName ?: 'Cash Customer'}">John Doe</div>
+                <div class="box-sub" th:if="${sale.patient != null && sale.patient.mobile != null}"
+                    th:text="'Mob: ' + ${sale.patient.mobile}">9988776655</div>
+                <div class="box-sub" th:text="'Payment: ' + ${sale.paymentMode ?: 'CASH'}"></div>
+            </div>
+            <div class="client-box">
+                <div class="box-label">Prescribed By</div>
+                <div class="box-name" th:text="${sale.doctorName ?: 'Self / Walk-in'}">Dr. S. K. Gupta</div>
+                <div class="box-sub">Registration: REG-12345</div>
+            </div>
+        </div>
+
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th width="40">#</th>
+                    <th>Medicine / Description</th>
+                    <th>Batch</th>
+                    <th>Exp.</th>
+                    <th class="right">Qty</th>
+                    <th class="right">Price ₹</th>
+                    <th class="right">Amount ₹</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="item, stat : ${sale.items}">
+                    <td th:text="${stat.count}">1</td>
+                    <td>
+                        <div style="font-weight:600" th:text="${item.medicineName}">Paracetamol 500mg</div>
+                    </td>
+                    <td th:text="${item.batchNumber}">B123</td>
+                    <td th:text="${item.expiryDate != null ? #temporals.format(item.expiryDate, 'MM/yy') : '-'}">12/25
+                    </td>
+                    <td class="right" th:text="${item.quantity}">10</td>
+                    <td class="right" th:text="${#numbers.formatDecimal(item.unitRate, 1, 2)}">5.00</td>
+                    <td class="right fw-bold" th:text="${#numbers.formatDecimal(item.amount, 1, 2)}">50.00</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="summary-wrapper">
+            <div class="summary-box">
+                <div class="sum-row">
+                    <span>Sub Total</span>
+                    <span th:text="'₹' + ${#numbers.formatDecimal(sale.totalTaxableAmount, 1, 2)}"></span>
+                </div>
+                <div class="sum-row gst" th:if="${sale.totalCgstAmount > 0}">
+                    <span>CGST (2.5%)</span>
+                    <span th:text="'₹' + ${#numbers.formatDecimal(sale.totalCgstAmount, 1, 2)}"></span>
+                </div>
+                <div class="sum-row gst" th:if="${sale.totalSgstAmount > 0}">
+                    <span>SGST (2.5%)</span>
+                    <span th:text="'₹' + ${#numbers.formatDecimal(sale.totalSgstAmount, 1, 2)}"></span>
+                </div>
+                <div class="sum-row">
+                    <span>GST Total</span>
+                    <span th:text="'₹' + ${#numbers.formatDecimal(sale.totalGstAmount, 1, 2)}"></span>
+                </div>
+                <div class="sum-row total">
+                    <span>GRAND TOTAL</span>
+                    <span th:text="'₹' + ${#numbers.formatDecimal(sale.netAmount, 1, 2)}"></span>
+                </div>
+                <div class="sum-row" style="color:#16a34a; font-weight:600">
+                    <span>Amount Paid</span>
+                    <span th:text="'₹' + ${#numbers.formatDecimal(sale.paidAmount, 1, 2)}"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="footer-note">
+                <strong>Terms & Conditions:</strong><br>
+                • Goods once sold will not be taken back.<br>
+                • Please consult your doctor before using medicines.<br>
+                • This is a computer generated invoice.
+            </div>
+            <div class="sign-area">
+                <div class="sign-line">Authorized Signatory</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

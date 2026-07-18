@@ -7,10 +7,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
-    @Query("SELECT COALESCE(SUM(s.totalAmount), 0) FROM Sale s WHERE s.saleDate >= :startDate AND s.saleDate <= :endDate")
-    Double sumByDateRange(LocalDateTime startDate, LocalDateTime endDate);
+    List<Sale> findByDeletedFalse();
 
-    List<Sale> findBySaleDateBetween(LocalDateTime start, LocalDateTime end);
+    List<Sale> findByDeletedFalseOrderBySaleDateDesc();
 
-    List<Sale> findTop10ByOrderBySaleDateDesc();
+    @Query("SELECT COALESCE(SUM(s.netAmount), 0) FROM Sale s WHERE s.deleted = false AND s.saleDate >= :startDate AND s.saleDate <= :endDate")
+    Double sumPaidSales(LocalDateTime startDate, LocalDateTime endDate);
+
+    List<Sale> findBySaleDateBetweenAndDeletedFalse(LocalDateTime start, LocalDateTime end);
+
+    @Query("SELECT s FROM Sale s WHERE s.deleted = false AND (s.patientName LIKE %:q% OR s.invoiceNumber LIKE %:q%)")
+    List<Sale> search(String q);
 }

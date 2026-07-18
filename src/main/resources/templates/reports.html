@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Reports & Financial Analytics — PharmaOPD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #f3f4f6 0%, #f9fafb 100%);
+            min-height: 100vh;
+            color: #1f2937;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 1.5rem;
+            border: 1px solid rgba(229, 231, 235, 0.5);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .nav-pills .nav-link {
+            border-radius: 30px;
+            padding: 10px 22px;
+            font-weight: 600;
+            color: #4b5563;
+            transition: all 0.2s;
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+        }
+
+        .stat-card {
+            border-radius: 1.25rem;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .progress-bar-custom {
+            height: 8px;
+            border-radius: 4px;
+            background-color: #e5e7eb;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background-color: var(--primary);
+        }
+
+        .table-custom thead th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            background-color: #f9fafb;
+            border-bottom: 2px solid #f3f4f6;
+            padding: 12px 16px;
+        }
+
+        .table-custom tbody td {
+            padding: 16px;
+            border-bottom: 1px solid #f3f4f6;
+            vertical-align: middle;
+        }
+
+        .text-warning-dark {
+            color: #b45309;
+        }
+    </style>
+</head>
+
+<body class="py-4">
+    <div class="container-fluid" style="max-width: 1300px;">
+        <!-- Page Title & Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="bi bi-bar-chart-line text-primary me-2"></i>Reports & Analytics</h3>
+                <p class="text-muted small mb-0">Aggregate view of business performance, stock tracking, and profit
+                    margins</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/dashboard" class="btn btn-outline-secondary rounded-pill px-4">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </a>
+            </div>
+        </div>
+
+        <!-- Date Range Filter Form -->
+        <div class="glass-card p-3 mb-4">
+            <form action="/reports" method="get" class="row g-3 align-items-end">
+                <div class="col-md-4 col-sm-6">
+                    <label class="form-label small fw-semibold text-secondary">Start Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-calendar-event"></i></span>
+                        <input type="date" name="startDate" class="form-control bg-light border-start-0"
+                            th:value="${startDate}">
+                    </div>
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    <label class="form-label small fw-semibold text-secondary">End Date</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-calendar-event"></i></span>
+                        <input type="date" name="endDate" class="form-control bg-light border-start-0"
+                            th:value="${endDate}">
+                    </div>
+                </div>
+                <div class="col-md-4 col-sm-12">
+                    <button type="submit" class="btn btn-primary rounded-pill w-100 py-2 fw-semibold">
+                        <i class="bi bi-funnel me-2"></i>Filter Report Range
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Summary Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-3 col-sm-6">
+                <div class="glass-card stat-card p-4">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold">Gross Operations Revenue</span>
+                            <h3 class="fw-bold mt-2" th:text="${'₹ ' + #numbers.formatDecimal(totalRevenue, 1, 2)}">₹
+                                0.00</h3>
+                        </div>
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-cash-stack"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>OTC: ₹ <span th:text="${#numbers.formatDecimal(totalOtcRevenue, 1, 2)}"></span></span> |
+                        <span>OPD: ₹ <span th:text="${#numbers.formatDecimal(totalOpdRevenue, 1, 2)}"></span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-sm-6">
+                <div class="glass-card stat-card p-4">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold">Inventory Purchases</span>
+                            <h3 class="fw-bold mt-2 text-dark"
+                                th:text="${'₹ ' + #numbers.formatDecimal(totalPurchases, 1, 2)}">₹ 0.00</h3>
+                        </div>
+                        <div class="stat-icon bg-info bg-opacity-10 text-info">
+                            <i class="bi bi-bag-check"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Returns/Credit: ₹ <span
+                                th:text="${#numbers.formatDecimal(purchaseReturns, 1, 2)}"></span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-sm-6">
+                <div class="glass-card stat-card p-4">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold">Clinic Expenses</span>
+                            <h3 class="fw-bold mt-2 text-danger"
+                                th:text="${'₹ ' + #numbers.formatDecimal(totalExpenses, 1, 2)}">₹ 0.00</h3>
+                        </div>
+                        <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                            <i class="bi bi-wallet2"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span th:text="${expensesList.size()}">0</span> recorded payouts
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-sm-6">
+                <div class="glass-card stat-card p-4"
+                    th:classappend="${netProfit >= 0} ? 'border-start border-4 border-success' : 'border-start border-4 border-danger'">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="text-muted small fw-semibold">Calculated Net Profit</span>
+                            <h3 class="fw-bold mt-2" th:classappend="${netProfit >= 0} ? 'text-success' : 'text-danger'"
+                                th:text="${'₹ ' + #numbers.formatDecimal(netProfit, 1, 2)}">₹ 0.00</h3>
+                        </div>
+                        <div class="stat-icon"
+                            th:classappend="${netProfit >= 0} ? 'bg-success bg-opacity-10 text-success' : 'bg-danger bg-opacity-10 text-danger'">
+                            <i th:class="${netProfit >= 0} ? 'bi bi-graph-up-arrow' : 'bi bi-graph-down-arrow'"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        Operating revenue minus expenses
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details Tab Section -->
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+                <ul class="nav nav-pills" id="reportTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="sales-tab" data-bs-toggle="pill"
+                            data-bs-target="#sales-pane" type="button" role="tab"><i class="bi bi-cart3 me-1"></i>Sales
+                            Report</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="purchases-tab" data-bs-toggle="pill"
+                            data-bs-target="#purchases-pane" type="button" role="tab"><i
+                                class="bi bi-shop me-1"></i>Purchase Ledger</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="pl-tab" data-bs-toggle="pill" data-bs-target="#pl-pane"
+                            type="button" role="tab"><i class="bi bi-currency-dollar me-1"></i>Profit & Loss
+                            Statement</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="expiry-tab" data-bs-toggle="pill" data-bs-target="#expiry-pane"
+                            type="button" role="tab">
+                            <i class="bi bi-exclamation-octagon me-1"></i>Expiry & Batch Alerts
+                            <span class="badge bg-danger ms-1" th:if="${!#lists.isEmpty(expiryAlerts)}"
+                                th:text="${expiryAlerts.size()}">0</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="tab-content" id="reportTabsContent">
+                <!-- TAB 1: SALES REPORT -->
+                <div class="tab-pane fade show active" id="sales-pane" role="tabpanel" tabindex="0">
+                    <div class="row g-4">
+                        <div class="col-lg-4">
+                            <div class="card bg-light border-0 p-4 rounded-4 mb-4">
+                                <h6 class="fw-bold mb-3">Revenue Splits</h6>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                        <span>OTC Sales (Pharmacy)</span>
+                                        <span class="fw-bold">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalOtcRevenue, 1, 2)}"></span></span>
+                                    </div>
+                                    <div class="progress-bar-custom">
+                                        <div class="progress-bar-fill"
+                                            th:style="${'width: ' + (totalRevenue > 0 ? (totalOtcRevenue / totalRevenue * 100) : 0) + '%'}">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                        <span>OPD Medicine Sales</span>
+                                        <span class="fw-bold">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalOpdMedicineRevenue, 1, 2)}"></span></span>
+                                    </div>
+                                    <div class="progress-bar-custom">
+                                        <div class="progress-bar-fill bg-success"
+                                            th:style="${'width: ' + (totalRevenue > 0 ? (totalOpdMedicineRevenue / totalRevenue * 100) : 0) + '%'}">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                        <span>OPD Consultation Payout</span>
+                                        <span class="fw-bold">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalConsultationFees, 1, 2)}"></span></span>
+                                    </div>
+                                    <div class="progress-bar-custom">
+                                        <div class="progress-bar-fill bg-info"
+                                            th:style="${'width: ' + (totalRevenue > 0 ? (totalConsultationFees / totalRevenue * 100) : 0) + '%'}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card bg-light border-0 p-4 rounded-4">
+                                <h6 class="fw-bold mb-3">Split by Payment Mode</h6>
+                                <div th:each="mode : ${paymentModeTotals}"
+                                    class="d-flex justify-content-between border-bottom py-2">
+                                    <span class="text-secondary small fw-semibold" th:text="${mode.key}">MODE</span>
+                                    <span class="fw-bold text-dark">₹ <span
+                                            th:text="${#numbers.formatDecimal(mode.value, 1, 2)}">0.00</span></span>
+                                </div>
+                                <div th:if="${#maps.isEmpty(paymentModeTotals)}"
+                                    class="text-center text-muted small py-3">
+                                    No payment data available in range
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-8">
+                            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-list-stars me-2"></i>OTC Pharmacy
+                                Sales History</h6>
+                            <div class="table-responsive mb-4">
+                                <table class="table table-custom align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Invoice</th>
+                                            <th>Date</th>
+                                            <th>Patient</th>
+                                            <th>Pay Mode</th>
+                                            <th class="text-end">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="sale : ${otcSalesList}">
+                                            <td><span class="fw-bold" th:text="${sale.invoiceNumber}"></span></td>
+                                            <td th:text="${#temporals.format(sale.saleDate, 'dd-MM-yyyy hh:mm a')}">
+                                            </td>
+                                            <td th:text="${sale.patientName}"></td>
+                                            <td><span class="badge bg-light text-dark border"
+                                                    th:text="${sale.paymentMode}"></span></td>
+                                            <td class="text-end fw-bold">₹ <span
+                                                    th:text="${#numbers.formatDecimal(sale.netAmount, 1, 2)}"></span>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(otcSalesList)}">
+                                            <td colspan="5" class="text-center text-muted py-4">No OTC sales found
+                                                inside this date range</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-file-medical-fill me-2"></i>OPD
+                                Consultation & Medicine Billing History</h6>
+                            <div class="table-responsive">
+                                <table class="table table-custom align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>UHID</th>
+                                            <th>Date</th>
+                                            <th>Patient</th>
+                                            <th>Consult Fee</th>
+                                            <th>Meds Total</th>
+                                            <th class="text-end">Grand Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="opd : ${opdSalesList}">
+                                            <td><span class="badge bg-light text-dark border"
+                                                    th:text="${opd.uhid}"></span></td>
+                                            <td th:text="${#temporals.format(opd.visitDate, 'dd-MM-yyyy hh:mm a')}">
+                                            </td>
+                                            <td
+                                                th:text="${opd.patient != null ? opd.patient.name : opd.tempPatientName}">
+                                            </td>
+                                            <td th:text="${'₹ ' + #numbers.formatDecimal(opd.consultationFees, 1, 2)}">
+                                            </td>
+                                            <td th:text="${'₹ ' + #numbers.formatDecimal(opd.medicineTotal, 1, 2)}">
+                                            </td>
+                                            <td class="text-end fw-bold text-success">₹ <span
+                                                    th:text="${#numbers.formatDecimal(opd.grandTotal, 1, 2)}"></span>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${#lists.isEmpty(opdSalesList)}">
+                                            <td colspan="6" class="text-center text-muted py-4">No OPD visits found
+                                                inside this date range</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: PURCHASE LEDGER -->
+                <div class="tab-pane fade" id="purchases-pane" role="tabpanel" tabindex="0">
+                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Supplier
+                        Purchase & Return Invoices</h6>
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Ref Number</th>
+                                    <th>Supplier Name</th>
+                                    <th>Date</th>
+                                    <th>Bill Type</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${purchaseList}">
+                                    <td><span class="fw-bold" th:text="${p.invoiceNumber}"></span></td>
+                                    <td th:text="${p.supplier != null ? p.supplier.name : 'Unknown Supplier'}">
+                                    </td>
+                                    <td th:text="${#temporals.format(p.createdAt, 'dd-MM-yyyy')}"></td>
+                                    <td>
+                                        <span class="badge"
+                                            th:classappend="${p.type == 'INVOICE' ? 'bg-primary' : (p.type == 'RETURN' ? 'bg-danger' : 'bg-secondary')}"
+                                            th:text="${p.type}">TYPE</span>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark border"
+                                            th:text="${p.status}">STATUS</span></td>
+                                    <td class="text-end fw-bold"
+                                        th:classappend="${p.type == 'RETURN'} ? 'text-danger' : 'text-dark'">
+                                        <span th:text="${p.type == 'RETURN' ? '− ₹ ' : '₹ '}"></span>
+                                        <span th:text="${#numbers.formatDecimal(p.netAmount, 1, 2)}"></span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(purchaseList)}">
+                                    <td colspan="6" class="text-center text-muted py-4">No purchases captured within
+                                        selected dates</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: PROFIT & LOSS -->
+                <div class="tab-pane fade" id="pl-pane" role="tabpanel" tabindex="0">
+                    <div class="row">
+                        <div class="col-lg-8 mx-auto">
+                            <div class="bg-light p-5 rounded-4 border">
+                                <div class="text-center mb-5">
+                                    <h4 class="fw-bold mb-0">Clinic Income Statement (Profit & Loss)</h4>
+                                    <p class="text-muted small">For period from <span class="fw-semibold"
+                                            th:text="${startDate}"></span> to <span class="fw-semibold"
+                                            th:text="${endDate}"></span></p>
+                                </div>
+
+                                <div class="mb-4">
+                                    <h5 class="fw-bold border-bottom pb-2 text-primary">1. Revenue / Operating Inflow
+                                    </h5>
+                                    <div class="d-flex justify-content-between mb-2 ps-3">
+                                        <span>Pharmacy Medicine Revenue (OTC Sales)</span>
+                                        <span class="font-monospace">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalOtcRevenue, 1, 2)}"></span></span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2 ps-3">
+                                        <span>OPD Medicine Revenue</span>
+                                        <span class="font-monospace">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalOpdMedicineRevenue, 1, 2)}"></span></span>
+                                    </div>
+                                    <div
+                                        class="d-flex justify-content-between mb-3 border-bottom pb-2 ps-3 font-semibold text-secondary">
+                                        <span>Total Product Revenue</span>
+                                        <span class="font-monospace">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalSalesRevenue, 1, 2)}"></span></span>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <h5 class="fw-bold border-bottom pb-2 text-primary">2. Cost of Sales (COGS)</h5>
+                                    <div class="d-flex justify-content-between mb-3 border-bottom pb-2 ps-3">
+                                        <span>Cost of Medicines Sold (Estimated via Purchase Prices)</span>
+                                        <span class="font-monospace text-danger">− ₹ <span
+                                                th:text="${#numbers.formatDecimal(totalCOGS, 1, 2)}"></span></span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-3 fw-bold ps-3 text-success">
+                                        <span>Gross Product Profit (Margin)</span>
+                                        <span class="font-monospace">₹ <span
+                                                th:text="${#numbers.formatDecimal(grossProfit, 1, 2)}"></span></span>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <h5 class="fw-bold border-bottom pb-2 text-primary">3. Other Operating Income</h5>
+                                    <div class="d-flex justify-content-between mb-3 border-bottom pb-2 ps-3">
+                                        <span>OPD Consultation Receipts (Doctor Fees)</span>
+                                        <span class="font-monospace">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalConsultationFees, 1, 2)}"></span></span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-3 fw-bold ps-3">
+                                        <span>Total Operating Revenue</span>
+                                        <span class="font-monospace text-primary">₹ <span
+                                                th:text="${#numbers.formatDecimal(totalOperatingRevenue, 1, 2)}"></span></span>
+                                    </div>
+                                </div>
+
+                                <div class="mb-5">
+                                    <h5 class="fw-bold border-bottom pb-2 text-primary">4. Operating Expenses</h5>
+                                    <div th:each="exp : ${expensesList}"
+                                        class="d-flex justify-content-between mb-2 ps-3 small text-muted">
+                                        <span><span th:text="${exp.category}"></span> - <span
+                                                th:text="${exp.description}"></span></span>
+                                        <span class="font-monospace">₹ <span
+                                                th:text="${#numbers.formatDecimal(exp.amount, 1, 2)}"></span></span>
+                                    </div>
+                                    <div
+                                        class="d-flex justify-content-between mb-3 border-bottom pb-2 ps-3 font-semibold text-secondary">
+                                        <span>Total Expense Payments</span>
+                                        <span class="font-monospace text-danger">− ₹ <span
+                                                th:text="${#numbers.formatDecimal(totalExpenses, 1, 2)}"></span></span>
+                                    </div>
+                                </div>
+
+                                <div
+                                    class="p-3 bg-white rounded-3 border d-flex justify-content-between align-items-center">
+                                    <h5 class="fw-bold mb-0">Clinic P&L Summary Net Profit:</h5>
+                                    <h4 class="fw-bold mb-0 font-monospace"
+                                        th:classappend="${netProfit >= 0} ? 'text-success' : 'text-danger'"
+                                        th:text="${(netProfit >= 0 ? '+ ₹ ' : '− ₹ ') + #numbers.formatDecimal(#math.abs(netProfit), 1, 2)}">
+                                        0.00</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: EXPIRY & BATCH ALERTS -->
+                <div class="tab-pane fade" id="expiry-pane" role="tabpanel" tabindex="0">
+                    <h6 class="fw-bold text-primary mb-3"><i class="bi bi-clock-history me-2"></i>Active Stocks Near
+                        Expiry or Expired</h6>
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th>Batch Code</th>
+                                    <th class="text-center">Active Stock Qty</th>
+                                    <th>Expiry Date</th>
+                                    <th>Alert State</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="alert : ${expiryAlerts}"
+                                    th:classappend="${alert.status == 'EXPIRED'} ? 'table-danger' : 'table-warning'">
+                                    <td><strong th:text="${alert.medicineName}"></strong></td>
+                                    <td><span class="badge bg-light text-dark border"
+                                            th:text="${alert.batchNumber}"></span></td>
+                                    <td class="text-center fw-bold" th:text="${alert.stock}"></td>
+                                    <td th:text="${#temporals.format(alert.expiryDate, 'dd-MMM-yyyy')}"></td>
+                                    <td>
+                                        <span class="badge text-uppercase py-2 px-3 fw-bold"
+                                            th:classappend="${alert.status == 'EXPIRED'} ? 'bg-danger text-white' : 'bg-warning text-dark'"
+                                            th:text="${alert.status}">STATE</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(expiryAlerts)}">
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        <i class="bi bi-check2-circle text-success fs-3 d-block mb-1"></i>
+                                        All inventory stocks look excellent! No batches are expiring soon.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

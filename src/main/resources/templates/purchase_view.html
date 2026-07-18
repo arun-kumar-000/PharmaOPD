@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Purchase Detail - PharmaOPD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f1f5f9;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            padding: 1.5rem 2rem;
+            border-radius: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 1px 8px rgba(0, 0, 0, .07);
+        }
+
+        .info-label {
+            font-size: .72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .07em;
+            color: #64748b;
+            margin-bottom: .15rem;
+        }
+
+        .info-value {
+            font-size: .92rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .section-title {
+            font-size: .7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            color: #4f46e5;
+            margin-bottom: .75rem;
+            padding-bottom: .4rem;
+            border-bottom: 2px solid #eef2ff;
+        }
+
+        .badge-status {
+            border-radius: 2rem;
+            padding: .35rem .9rem;
+            font-size: .73rem;
+            font-weight: 600;
+        }
+
+        table th {
+            font-size: .73rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: #64748b;
+            background: #f8fafc;
+        }
+
+        .totals-row td {
+            font-size: .88rem;
+        }
+
+        .grand-row td {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #4f46e5;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: #fff;
+            }
+
+            .card {
+                box-shadow: none;
+                border: 1px solid #ddd !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container py-4" style="max-width:1100px">
+
+        <!-- Header -->
+        <div class="page-header d-flex justify-content-between align-items-center no-print">
+            <div>
+                <h4 class="fw-bold mb-0">
+                    <i class="bi bi-receipt me-2"></i>
+                    <span
+                        th:text="${bill.type == 'INVOICE' ? 'Tax Invoice' : bill.type == 'PURCHASE_ORDER' ? 'Purchase Order' : bill.type == 'CREDIT_NOTE' ? 'Credit Note' : 'Return Note'}">Purchase
+                        Detail</span>
+                </h4>
+                <small class="opacity-75"
+                    th:text="'Bill #' + ${bill.id} + (bill.supplierInvoiceNumber != null ? ' · Supplier Inv: ' + bill.supplierInvoiceNumber : '')"></small>
+            </div>
+            <div class="d-flex gap-2">
+                <button onclick="window.print()" class="btn btn-light rounded-pill px-4"><i
+                        class="bi bi-printer me-1"></i>Print</button>
+                <a th:href="@{/purchase/edit/{id}(id=${bill.id})}" class="btn btn-warning rounded-pill px-4"><i
+                        class="bi bi-pencil me-1"></i>Edit</a>
+                <a href="/purchase/list" class="btn btn-outline-light rounded-pill px-3">Back</a>
+            </div>
+        </div>
+
+        <!-- Status Banner -->
+        <div class="card mb-3 p-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <span class="badge badge-status bg-primary-subtle text-primary me-2"
+                        th:text="${bill.type == 'INVOICE' ? 'Tax Invoice' : bill.type == 'PURCHASE_ORDER' ? 'Purchase Order' : bill.type == 'CREDIT_NOTE' ? 'Credit Note' : 'Return'}"></span>
+                    <span class="badge badge-status bg-success-subtle text-success"
+                        th:if="${bill.status == 'PAID'}">Paid</span>
+                    <span class="badge badge-status bg-warning-subtle text-warning"
+                        th:if="${bill.status == 'PARTIAL'}">Partially Paid</span>
+                    <span class="badge badge-status bg-danger-subtle text-danger"
+                        th:if="${bill.status == 'PENDING'}">Unpaid</span>
+                </div>
+                <!-- Quick Pay form -->
+                <div th:if="${bill.status != 'PAID'}" class="no-print">
+                    <form th:action="@{/purchase/markPaid/{id}(id=${bill.id})}" method="post"
+                        class="d-flex gap-2 align-items-center">
+                        <input type="number" step="0.01" name="paidAmount"
+                            th:placeholder="'Due: ₹' + ${bill.dueAmount ?: bill.netAmount}"
+                            class="form-control form-control-sm" style="width:150px" required>
+                        <select name="paymentMode" class="form-select form-select-sm" style="width:130px">
+                            <option value="CASH">Cash</option>
+                            <option value="CHEQUE">Cheque</option>
+                            <option value="BANK_TRANSFER">NEFT</option>
+                            <option value="UPI">UPI</option>
+                        </select>
+                        <button type="submit" class="btn btn-success btn-sm px-3 rounded-pill">Record Payment</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details Row -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <div class="card p-4 h-100">
+                    <div class="section-title"><i class="bi bi-building me-1"></i>Supplier Details</div>
+                    <div class="mb-2" th:if="${bill.supplier != null}">
+                        <div class="info-value fs-5" th:text="${bill.supplier.name}"></div>
+                        <div class="text-muted small" th:text="${bill.supplier.address ?: ''}"></div>
+                        <div class="text-muted small" th:if="${bill.supplier.gstNumber != null}"
+                            th:text="'GST: ' + ${bill.supplier.gstNumber}"></div>
+                        <div class="text-muted small" th:if="${bill.supplier.mobile != null}"
+                            th:text="'Ph: ' + ${bill.supplier.mobile}"></div>
+                    </div>
+                    <div th:if="${bill.supplier == null}" class="text-muted">Direct / Cash Purchase</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card p-4 h-100">
+                    <div class="section-title"><i class="bi bi-calendar3 me-1"></i>Invoice Information</div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="info-label">Invoice Date</div>
+                            <div class="info-value"
+                                th:text="${bill.invoiceDate != null ? #temporals.format(bill.invoiceDate,'dd-MM-yyyy') : '-'}">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Purchase Date</div>
+                            <div class="info-value"
+                                th:text="${bill.purchaseDate != null ? #temporals.format(bill.purchaseDate,'dd-MM-yyyy') : '-'}">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Supplier Invoice No.</div>
+                            <div class="info-value" th:text="${bill.supplierInvoiceNumber ?: '-'}"></div>
+                        </div>
+                        <div class="col-6" th:if="${bill.purchaseOrderNumber != null}">
+                            <div class="info-label">PO Number</div>
+                            <div class="info-value" th:text="${bill.purchaseOrderNumber}"></div>
+                        </div>
+                        <div class="col-6" th:if="${bill.creditDays != null}">
+                            <div class="info-label">Credit Days</div>
+                            <div class="info-value" th:text="${bill.creditDays + ' days'}"></div>
+                        </div>
+                        <div class="col-6" th:if="${bill.dueDate != null}">
+                            <div class="info-label">Payment Due Date</div>
+                            <div class="info-value text-danger"
+                                th:text="${#temporals.format(bill.dueDate,'dd-MM-yyyy')}"></div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Payment Mode</div>
+                            <div class="info-value" th:text="${bill.paymentMode ?: '-'}"></div>
+                        </div>
+                        <div class="col-6" th:if="${bill.referenceInvoiceNumber != null}">
+                            <div class="info-label">Reference Invoice</div>
+                            <div class="info-value" th:text="${bill.referenceInvoiceNumber}"></div>
+                        </div>
+                        <div class="col-12" th:if="${bill.returnReason != null}">
+                            <div class="info-label">Return Reason</div>
+                            <div class="info-value text-danger" th:text="${bill.returnReason}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="card p-4 mb-3">
+            <div class="section-title"><i class="bi bi-table me-1"></i>Item Details</div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Medicine</th>
+                            <th>Batch</th>
+                            <th>Expiry</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-center">Free</th>
+                            <th class="text-end">Rate</th>
+                            <th class="text-end">MRP</th>
+                            <th class="text-center">Disc%</th>
+                            <th class="text-end">Discount</th>
+                            <th class="text-center">GST%</th>
+                            <th class="text-end">GST Amt</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item,iStat : ${bill.items}">
+                            <td th:text="${iStat.index + 1}"></td>
+                            <td>
+                                <span class="fw-bold"
+                                    th:text="${item.medicineName ?: (item.medicine != null ? item.medicine.name : '-')}"></span>
+                                <small class="d-block text-muted" th:if="${item.hsnCode != null}"
+                                    th:text="'HSN: ' + ${item.hsnCode}"></small>
+                            </td>
+                            <td th:text="${item.batchNumber ?: '-'}"></td>
+                            <td
+                                th:text="${item.expiryDate != null ? #temporals.format(item.expiryDate,'MM/yyyy') : '-'}">
+                            </td>
+                            <td class="text-center" th:text="${item.quantity}"></td>
+                            <td class="text-center" th:text="${item.freeQuantity ?: 0}"></td>
+                            <td class="text-end"
+                                th:text="${'₹' + #numbers.formatDecimal(item.purchasePrice ?: 0, 1, 2)}"></td>
+                            <td class="text-end" th:text="${'₹' + #numbers.formatDecimal(item.mrp ?: 0, 1, 2)}"></td>
+                            <td class="text-center"
+                                th:text="${#numbers.formatDecimal(item.discountPercent ?: 0, 1, 2) + '%'}"></td>
+                            <td class="text-end text-success"
+                                th:text="${'₹' + #numbers.formatDecimal(item.discountAmount ?: 0, 1, 2)}"></td>
+                            <td class="text-center"
+                                th:text="${#numbers.formatDecimal(item.gstPercent ?: 0, 1, 2) + '%'}"></td>
+                            <td class="text-end" th:text="${'₹' + #numbers.formatDecimal(item.gstAmount ?: 0, 1, 2)}">
+                            </td>
+                            <td class="text-end fw-bold text-primary"
+                                th:text="${'₹' + #numbers.formatDecimal(item.amount ?: 0, 1, 2)}"></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="totals-row bg-light">
+                            <td colspan="9" class="text-end text-muted">Subtotal (Taxable)</td>
+                            <td colspan="3" class="text-end fw-bold"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.subtotal ?: 0, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row bg-light" th:if="${(bill.totalDiscountAmount ?: 0) > 0}">
+                            <td colspan="9" class="text-end text-muted">Total Discount</td>
+                            <td colspan="3" class="text-end text-success fw-bold"
+                                th:text="'−₹' + ${#numbers.formatDecimal(bill.totalDiscountAmount, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row bg-light">
+                            <td colspan="9" class="text-end text-muted">Total GST</td>
+                            <td colspan="3" class="text-end fw-bold"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.totalGstAmount ?: 0, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row bg-light" th:if="${(bill.transportCharges ?: 0) > 0}">
+                            <td colspan="9" class="text-end text-muted">Transport Charges</td>
+                            <td colspan="3" class="text-end"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.transportCharges, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row bg-light" th:if="${(bill.otherCharges ?: 0) > 0}">
+                            <td colspan="9" class="text-end text-muted">Other Charges</td>
+                            <td colspan="3" class="text-end"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.otherCharges, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row bg-light" th:if="${(bill.roundOff ?: 0) != 0}">
+                            <td colspan="9" class="text-end text-muted">Round Off</td>
+                            <td colspan="3" class="text-end"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.roundOff, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="grand-row">
+                            <td colspan="9" class="text-end">Net Payable Amount</td>
+                            <td colspan="3" class="text-end"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.netAmount ?: 0, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row">
+                            <td colspan="9" class="text-end text-success">Amount Paid</td>
+                            <td colspan="3" class="text-end text-success fw-bold"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.paidAmount ?: 0, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                        <tr class="totals-row" th:if="${(bill.dueAmount ?: 0) > 0}">
+                            <td colspan="9" class="text-end text-danger fw-bold">Balance Due</td>
+                            <td colspan="3" class="text-end text-danger fw-bold"
+                                th:text="${'₹' + #numbers.formatDecimal(bill.dueAmount, 1, 2)}"></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Remarks -->
+        <div class="card p-4 mb-3" th:if="${bill.remarks != null}">
+            <div class="section-title"><i class="bi bi-chat-text me-1"></i>Remarks</div>
+            <p class="mb-0 text-muted" th:text="${bill.remarks}"></p>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

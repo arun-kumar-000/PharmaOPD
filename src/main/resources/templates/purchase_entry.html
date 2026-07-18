@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Purchase Entry — PharmaOPD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --intra-color: #16a34a;
+            --inter-color: #d97706;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f0f4f9;
+            color: #1e293b;
+        }
+
+        .section-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .05);
+        }
+
+        .section-title {
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .1em;
+            color: #6366f1;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .type-tab {
+            padding: 10px 22px;
+            border-radius: 30px;
+            border: 2px solid #e2e8f0;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            background: #fff;
+        }
+
+        .type-tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .gst-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+
+        .gst-intra {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .gst-inter {
+            background: #fef9c3;
+            color: #b45309;
+        }
+
+        .item-row td {
+            padding: 8px 6px !important;
+            vertical-align: middle;
+        }
+
+        .med-search-wrap {
+            position: relative;
+        }
+
+        .med-dropdown {
+            position: absolute;
+            z-index: 1000;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .12);
+            min-width: 340px;
+            max-height: 260px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .med-dropdown .med-opt {
+            padding: 10px 14px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background .15s;
+        }
+
+        .med-dropdown .med-opt:hover {
+            background: #f0f4f9;
+        }
+
+        .med-dropdown .med-opt:last-child {
+            border-bottom: none;
+        }
+
+        .med-name {
+            font-weight: 600;
+            font-size: .9rem;
+        }
+
+        .med-sub {
+            font-size: .75rem;
+            color: #64748b;
+        }
+
+        .med-create {
+            padding: 10px 14px;
+            color: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .med-create:hover {
+            background: #ede9fe;
+        }
+
+        table.items-table {
+            border-collapse: separate;
+            border-spacing: 0 6px;
+        }
+
+        table.items-table thead th {
+            font-size: .72rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            padding: 8px 6px;
+            border: none;
+        }
+
+        table.items-table tbody tr {
+            background: #f8fafc;
+            border-radius: 10px;
+        }
+
+        table.items-table tbody tr td:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        table.items-table tbody tr td:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, .2);
+            font-size: .92rem;
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .gst-split {
+            font-size: .78rem;
+            opacity: .85;
+        }
+
+        input,
+        select {
+            font-family: 'Outfit', sans-serif !important;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 10px !important;
+            font-size: .87rem;
+        }
+
+        .btn-save {
+            background: var(--primary);
+            color: #fff;
+            border-radius: 30px;
+            padding: 12px 40px;
+            font-weight: 700;
+            font-size: 1rem;
+            border: none;
+        }
+
+        .btn-save:hover {
+            background: #4338ca;
+            color: #fff;
+        }
+
+        #createMedicineModal .modal-content {
+            border-radius: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-fluid py-4" style="max-width:1400px; margin:0 auto;">
+
+        <!-- Header -->
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/purchase/list" class="btn btn-outline-secondary rounded-pill px-3"><i
+                        class="bi bi-arrow-left me-1"></i>Back to List</a>
+                <div>
+                    <h4 class="fw-bold mb-0"><i class="bi bi-cart-check me-2 text-primary"></i>
+                        <span th:text="${formTitle ?: 'Purchase Entry'}">Purchase Entry</span>
+                    </h4>
+                    <small class="text-muted"
+                        th:text="${bill.type == 'PURCHASE_ORDER' ? 'Step 1 of workflow — next: Convert to Invoice' : (bill.type == 'INVOICE' ? 'Step 2 — create Return or Credit Note from Invoice list' : 'Referenced document — type locked')}">Purchase
+                        workflow</small>
+                </div>
+            </div>
+            <!-- GST Type Badge -->
+            <div id="gstTypeBadge" class="gst-badge gst-intra">
+                <i class="bi bi-shield-check"></i>
+                <span id="gstTypeText">CGST + SGST (Intra-state)</span>
+            </div>
+        </div>
+
+        <form id="purchaseForm" th:action="@{/purchase/save}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="id" th:value="${bill.id}">
+
+            <div class="row g-4">
+                <!-- LEFT COLUMN -->
+                <div class="col-lg-8">
+
+                    <!-- Purchase Type — LOCKED based on workflow -->
+                    <div class="section-card">
+                        <div class="section-title"><i class="bi bi-tag"></i> Document Type</div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <span th:switch="${bill.type}">
+                                <span th:case="'PURCHASE_ORDER'" class="type-tab active"><i
+                                        class="bi bi-file-earmark-check me-1"></i>Purchase Order</span>
+                                <span th:case="'INVOICE'" class="type-tab active"
+                                    style="background:#4f46e5;color:#fff"><i class="bi bi-receipt me-1"></i>Tax
+                                    Invoice</span>
+                                <span th:case="'RETURN'" class="type-tab active"
+                                    style="background:#dc2626;color:#fff"><i
+                                        class="bi bi-arrow-return-left me-1"></i>Return to Supplier</span>
+                                <span th:case="'CREDIT_NOTE'" class="type-tab active"
+                                    style="background:#d97706;color:#fff"><i class="bi bi-journal-minus me-1"></i>Credit
+                                    Note</span>
+                                <span th:case="*" class="type-tab active">Purchase</span>
+                            </span>
+                            <span class="text-muted small align-self-center"><i class="bi bi-lock me-1"></i>Type is
+                                locked by workflow</span>
+                        </div>
+                        <!-- Reference info for Return / Credit Note -->
+                        <div th:if="${bill.referenceInvoiceNumber != null}" class="mt-2 p-2 rounded"
+                            style="background:#f0fdf4;font-size:.82rem">
+                            <i class="bi bi-link-45deg me-1 text-success"></i>
+                            Referenced Invoice: <strong th:text="${bill.referenceInvoiceNumber}"></strong>
+                        </div>
+                        <input type="hidden" name="type" id="billType"
+                            th:value="${bill.type != null ? bill.type : 'INVOICE'}">
+                        <input type="hidden" name="referenceInvoiceId" th:value="${bill.referenceInvoiceId}">
+                    </div>
+
+                    <!-- Supplier & Invoice Details -->
+                    <div class="section-card">
+                        <div class="section-title"><i class="bi bi-building"></i> Supplier &amp; Invoice Details</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Supplier <span
+                                        class="text-danger">*</span></label>
+                                <select id="supplierSelect" name="supplier.id" class="form-select"
+                                    onchange="onSupplierChange(this.value)">
+                                    <option value="">— Select Supplier —</option>
+                                    <option th:each="s : ${suppliers}" th:value="${s.id}" th:text="${s.name}"
+                                        th:data-state="${s.state}"
+                                        th:selected="${bill.supplier != null && bill.supplier.id == s.id}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Supplier Invoice No.</label>
+                                <input type="text" name="supplierInvoiceNumber" class="form-control"
+                                    placeholder="e.g. SI-2024-0092" th:value="${bill.supplierInvoiceNumber}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Invoice Date <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" name="invoiceDate" class="form-control"
+                                    th:value="${bill.invoiceDate}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Purchase Date</label>
+                                <input type="date" name="purchaseDate" class="form-control"
+                                    th:value="${bill.purchaseDate}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Credit Days</label>
+                                <input type="number" name="creditDays" class="form-control" placeholder="0 = cash"
+                                    min="0" th:value="${bill.creditDays}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Due Date</label>
+                                <input type="date" name="dueDate" class="form-control" th:value="${bill.dueDate}"
+                                    placeholder="Auto-calculated">
+                            </div>
+                            <!-- Credit Note / Return Reference -->
+                            <div id="refSection" class="col-12" style="display:none;">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Reference Invoice</label>
+                                        <select name="referenceInvoiceId" class="form-select">
+                                            <option value="">— Select Invoice —</option>
+                                            <option th:each="inv : ${invoiceList}" th:value="${inv.id}"
+                                                th:text="${inv.invoiceNumber + ' | ' + (inv.supplier != null ? inv.supplier.name : '') + ' | ₹' + inv.netAmount}"
+                                                th:selected="${bill.referenceInvoiceId == inv.id}">
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Return Reason</label>
+                                        <input type="text" name="returnReason" class="form-control"
+                                            placeholder="Reason for return / credit" th:value="${bill.returnReason}">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Items Table -->
+                    <div class="section-card">
+                        <div class="section-title d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span><i class="bi bi-box-seam"></i> Medicine Items</span>
+                            <!-- Formula selector -->
+                            <div class="d-flex align-items-center gap-2" id="formulaBar">
+                                <span class="small text-muted fw-semibold">
+                                    <i class="bi bi-lightning-fill text-warning me-1"></i>Price Formula:
+                                </span>
+                                <select id="activeFormulaSelect" class="form-select form-select-sm"
+                                    style="width:auto;min-width:170px;border-radius:20px;font-size:.8rem;"
+                                    onchange="onFormulaChange()">
+                                    <option value="">— Manual (no formula) —</option>
+                                </select>
+                                <a href="/price-formula" target="_blank"
+                                    class="btn btn-outline-primary btn-sm rounded-pill">
+                                    <i class="bi bi-gear-fill me-1"></i>Manage
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Medicine Search -->
+                        <div class="med-search-wrap mb-3">
+                            <div class="input-group">
+                                <span class="input-group-text rounded-start-3 border-end-0 bg-white">
+                                    <i class="bi bi-search text-muted"></i>
+                                </span>
+                                <input type="text" id="medSearchInput" class="form-control border-start-0 rounded-end-3"
+                                    placeholder="Search medicine by name, generic, barcode…" autocomplete="off">
+                            </div>
+                            <div class="med-dropdown" id="medDropdown"></div>
+                        </div>
+
+                        <!-- Hidden GST type field -->
+                        <input type="hidden" name="gstType" id="gstTypeHidden" value="CGST_SGST">
+
+                        <div class="table-responsive">
+                            <table class="table items-table" id="itemsTable">
+                                <thead>
+                                    <tr>
+                                        <th style="min-width:160px">Medicine</th>
+                                        <th style="min-width:90px">Batch</th>
+                                        <th style="min-width:100px">Expiry</th>
+                                        <th style="min-width:80px">Mfg Date</th>
+                                        <th style="min-width:70px">Qty</th>
+                                        <th style="min-width:60px">Free</th>
+                                        <th style="min-width:80px">Purchase ₹</th>
+                                        <th style="min-width:80px">MRP ₹</th>
+                                        <th style="min-width:110px">Sale ₹
+                                            <span id="formulaHeaderBadge" style="display:none;margin-left:4px;
+                                                font-size:.62rem;background:#4f46e5;color:#fff;
+                                                border-radius:8px;padding:1px 6px;vertical-align:middle;">⚡</span>
+                                        </th>
+                                        <th style="min-width:65px">Disc %</th>
+                                        <th style="min-width:65px">GST %</th>
+                                        <th style="min-width:90px">Taxable</th>
+                                        <th style="min-width:80px" id="gstColHeader">CGST+SGST</th>
+                                        <th style="min-width:90px">Amount</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                    <!-- Existing items on edit -->
+                                    <tr th:each="item : ${bill.items}" class="item-row">
+                                        <td>
+                                            <input type="hidden" th:name="medicineIds"
+                                                th:value="${item.medicine != null ? item.medicine.id : ''}">
+                                            <span class="fw-semibold" th:text="${item.medicineName}"></span>
+                                        </td>
+                                        <td><input type="text" name="batchNumbers" class="form-control form-control-sm"
+                                                th:value="${item.batchNumber}"></td>
+                                        <td><input type="date" name="expiryDates" class="form-control form-control-sm"
+                                                th:value="${item.expiryDate}"></td>
+                                        <td><input type="date" name="mfgDates" class="form-control form-control-sm"
+                                                th:value="${item.manufacturingDate}"></td>
+                                        <td><input type="number" name="quantities"
+                                                class="form-control form-control-sm calc-trigger" min="0"
+                                                th:value="${item.quantity}"></td>
+                                        <td><input type="number" name="freeQuantities"
+                                                class="form-control form-control-sm" min="0"
+                                                th:value="${item.freeQuantity}"></td>
+                                        <td><input type="number" name="purchasePrices"
+                                                class="form-control form-control-sm calc-trigger" step="0.01"
+                                                th:value="${item.purchasePrice}"></td>
+                                        <td><input type="number" name="mrps" class="form-control form-control-sm"
+                                                step="0.01" th:value="${item.mrp}"></td>
+                                        <td><input type="number" name="salePrices" class="form-control form-control-sm"
+                                                step="0.01" th:value="${item.salePrice}"></td>
+                                        <td><input type="number" name="discountPercents"
+                                                class="form-control form-control-sm calc-trigger" step="0.01"
+                                                th:value="${item.discountPercent}"></td>
+                                        <td><input type="number" name="gstPercents"
+                                                class="form-control form-control-sm calc-trigger" step="0.01"
+                                                th:value="${item.gstPercent}"></td>
+                                        <td class="text-end fw-semibold taxable-cell"
+                                            th:text="${item.taxableAmount != null ? item.taxableAmount : 0}">0</td>
+                                        <td class="text-end gst-cell"
+                                            th:text="${item.gstAmount != null ? item.gstAmount : 0}">0</td>
+                                        <td class="text-end fw-bold amount-cell"
+                                            th:text="${item.amount != null ? item.amount : 0}">0</td>
+                                        <td><button type="button" onclick="removeRow(this)"
+                                                class="btn btn-sm btn-link text-danger p-0"><i
+                                                    class="bi bi-x-circle-fill fs-5"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div id="emptyMsg" class="text-center py-4 text-muted">
+                                <i class="bi bi-search d-block fs-3 mb-2"></i>Search and add medicines above
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Details -->
+                    <div class="section-card">
+                        <div class="section-title"><i class="bi bi-credit-card"></i> Payment Details</div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Payment Mode</label>
+                                <select name="paymentMode" class="form-select">
+                                    <option value="CREDIT" th:selected="${bill.paymentMode == 'CREDIT'}">Credit (Pay
+                                        Later)</option>
+                                    <option value="CASH" th:selected="${bill.paymentMode == 'CASH'}">Cash</option>
+                                    <option value="BANK_TRANSFER" th:selected="${bill.paymentMode == 'BANK_TRANSFER'}">
+                                        Bank Transfer</option>
+                                    <option value="CHEQUE" th:selected="${bill.paymentMode == 'CHEQUE'}">Cheque</option>
+                                    <option value="UPI" th:selected="${bill.paymentMode == 'UPI'}">UPI</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Amount Paid (₹)</label>
+                                <input type="number" name="paidAmount" id="paidAmount" class="form-control" step="0.01"
+                                    min="0" placeholder="0.00" th:value="${bill.paidAmount}" oninput="recalcTotal()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Transaction Ref / Cheque No.</label>
+                                <input type="text" name="transactionRef" class="form-control"
+                                    placeholder="Ref / Cheque no." th:value="${bill.transactionRef}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Transport Charges (₹)</label>
+                                <input type="number" name="transportCharges" class="form-control" step="0.01" min="0"
+                                    placeholder="0.00" th:value="${bill.transportCharges}" oninput="recalcTotal()">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Other Charges (₹)</label>
+                                <input type="number" name="otherCharges" class="form-control" step="0.01" min="0"
+                                    placeholder="0.00" th:value="${bill.otherCharges}" oninput="recalcTotal()">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Round Off (₹)</label>
+                                <input type="number" name="roundOff" class="form-control" step="0.01" placeholder="0.00"
+                                    th:value="${bill.roundOff}" oninput="recalcTotal()">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Remarks</label>
+                                <textarea name="remarks" class="form-control" rows="2" placeholder="Additional notes…"
+                                    th:text="${bill.remarks}"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN — Summary -->
+                <div class="col-lg-4">
+                    <div class="summary-box mb-3">
+                        <div class="fw-bold mb-3 fs-6">
+                            <i class="bi bi-receipt me-2"></i>Bill Summary
+                        </div>
+                        <div class="summary-row"><span>Subtotal (Taxable)</span><span id="sumSubtotal">₹0.00</span>
+                        </div>
+                        <div class="summary-row" id="cgstSgstRow"><span>CGST</span><span id="sumCgst">₹0.00</span></div>
+                        <div class="summary-row" id="cgstSgstRow2"><span>SGST</span><span id="sumSgst">₹0.00</span>
+                        </div>
+                        <div class="summary-row" id="igstRow" style="display:none;"><span>IGST</span><span
+                                id="sumIgst">₹0.00</span></div>
+                        <div class="summary-row"><span>Total GST</span><span id="sumGst">₹0.00</span></div>
+                        <div class="summary-row"><span>Discount</span><span id="sumDisc">-₹0.00</span></div>
+                        <div class="summary-row"><span>Transport + Other</span><span id="sumOther">₹0.00</span></div>
+                        <div class="summary-row"><span>Net Payable</span><span id="sumNet">₹0.00</span></div>
+                        <div class="summary-row"><span>Paid Amount</span><span id="sumPaid">₹0.00</span></div>
+                        <div class="summary-row text-warning"><span>Balance Due</span><span id="sumDue">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- GST Breakup Card -->
+                    <div class="section-card mb-3">
+                        <div class="section-title"><i class="bi bi-percent"></i> GST Breakup</div>
+                        <div id="gstBreakup" class="small">
+                            <div id="gstBreakupIntra">
+                                <div class="d-flex justify-content-between py-1"><span>CGST</span><span
+                                        id="b_cgst">₹0.00</span></div>
+                                <div class="d-flex justify-content-between py-1"><span>SGST</span><span
+                                        id="b_sgst">₹0.00</span></div>
+                            </div>
+                            <div id="gstBreakupInter" style="display:none;">
+                                <div class="d-flex justify-content-between py-1"><span>IGST</span><span
+                                        id="b_igst">₹0.00</span></div>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 fw-bold border-top pt-2">
+                                <span>Total GST</span><span id="b_total_gst">₹0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-save w-100">
+                        <i class="bi bi-check2-circle me-2"></i>Save Bill
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Create Medicine Modal -->
+    <div class="modal fade" id="createMedicineModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2 text-primary"></i>Add New Medicine
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Medicine Name <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" id="cm_name" class="form-control" placeholder="e.g. Paracetamol 500mg">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Generic Name</label>
+                            <input type="text" id="cm_generic" class="form-control" placeholder="e.g. Paracetamol">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Category</label>
+                            <select id="cm_category" class="form-select">
+                                <option>Tablet</option>
+                                <option>Capsule</option>
+                                <option>Syrup</option>
+                                <option>Injection</option>
+                                <option>Drops</option>
+                                <option>Cream</option>
+                                <option>Ointment</option>
+                                <option>Powder</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">HSN Code</label>
+                            <input type="text" id="cm_hsn" class="form-control" placeholder="3004">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">GST %</label>
+                            <select id="cm_gst" class="form-select">
+                                <option value="0">0%</option>
+                                <option value="5" selected>5%</option>
+                                <option value="12">12%</option>
+                                <option value="18">18%</option>
+                                <option value="28">28%</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Unit Type</label>
+                            <input type="text" id="cm_unit" class="form-control" placeholder="Strips / Bottles">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Manufacturer</label>
+                            <input type="text" id="cm_mfr" class="form-control" placeholder="Sun Pharma">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Barcode</label>
+                            <input type="text" id="cm_barcode" class="form-control" placeholder="Optional">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4"
+                        data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" onclick="saveMedicineAndAdd()">
+                        <i class="bi bi-check2-circle me-1"></i>Create &amp; Add to Bill
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:inline="javascript">
+        const COMPANY_STATE = /*[[${companyState}]]*/ 'Maharashtra';
+        let currentGstType = 'CGST_SGST';
+        let pendingSearch = '';
+
+        // ── Type Tab init ─────────────────────────────────────────────────────────
+        const billType = document.getElementById('billType').value || 'INVOICE';
+        document.querySelectorAll('.type-tab').forEach(btn => {
+            if (btn.dataset.type === billType) btn.classList.add('active');
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.type-tab').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('billType').value = this.dataset.type;
+                document.getElementById('pageTitle').textContent = this.dataset.title;
+                const showRef = ['CREDIT_NOTE', 'RETURN'].includes(this.dataset.type);
+                document.getElementById('refSection').style.display = showRef ? '' : 'none';
+            });
+        });
+        // Set initial ref section visibility
+        if (['CREDIT_NOTE', 'RETURN'].includes(billType)) {
+            document.getElementById('refSection').style.display = '';
+        }
+
+        // ── Supplier change → resolve GST type ───────────────────────────────────
+        function onSupplierChange(supplierId) {
+            if (!supplierId) return;
+            fetch('/purchase/api/gstType?supplierId=' + supplierId)
+                .then(r => r.json())
+                .then(data => {
+                    currentGstType = data.gstType;
+                    document.getElementById('gstTypeHidden').value = currentGstType;
+                    updateGstBadge(data.gstType, data.supplierState, COMPANY_STATE);
+                    updateGstColumn(data.gstType);
+                    recalcTotal();
+                });
+        }
+
+        function updateGstBadge(type, supplierState, companyState) {
+            const badge = document.getElementById('gstTypeBadge');
+            const text = document.getElementById('gstTypeText');
+            if (type === 'IGST') {
+                badge.className = 'gst-badge gst-inter';
+                text.textContent = 'IGST (Inter-state: ' + supplierState + ' → ' + companyState + ')';
+            } else {
+                badge.className = 'gst-badge gst-intra';
+                text.textContent = 'CGST + SGST (Intra-state: ' + companyState + ')';
+            }
+        }
+
+        function updateGstColumn(type) {
+            const header = document.getElementById('gstColHeader');
+            // Summary rows
+            document.getElementById('cgstSgstRow').style.display = type === 'IGST' ? 'none' : '';
+            document.getElementById('cgstSgstRow2').style.display = type === 'IGST' ? 'none' : '';
+            document.getElementById('igstRow').style.display = type === 'IGST' ? '' : 'none';
+            document.getElementById('gstBreakupIntra').style.display = type === 'IGST' ? 'none' : '';
+            document.getElementById('gstBreakupInter').style.display = type === 'IGST' ? '' : 'none';
+            if (header) header.textContent = type === 'IGST' ? 'IGST' : 'CGST+SGST';
+            // Update each row's GST cell label
+            document.querySelectorAll('.item-row').forEach(row => recalcRow(row));
+        }
+
+        // ── Medicine Search ───────────────────────────────────────────────────────
+        let searchTimer;
+        document.getElementById('medSearchInput').addEventListener('input', function () {
+            pendingSearch = this.value.trim();
+            clearTimeout(searchTimer);
+            if (pendingSearch.length < 1) { hideDrop(); return; }
+            searchTimer = setTimeout(() => fetchMedicines(pendingSearch), 250);
+        });
+
+        document.getElementById('medSearchInput').addEventListener('blur', function () {
+            setTimeout(hideDrop, 200);
+        });
+
+        function fetchMedicines(q) {
+            fetch('/purchase/api/medicine/search?q=' + encodeURIComponent(q))
+                .then(r => r.json()).then(data => showDrop(data, q));
+        }
+
+        function showDrop(meds, q) {
+            const dd = document.getElementById('medDropdown');
+            dd.innerHTML = '';
+            meds.slice(0, 12).forEach(m => {
+                const div = document.createElement('div');
+                div.className = 'med-opt';
+                div.innerHTML = `<div class="med-name">${m.name}</div>
+                <div class="med-sub">${m.genericName || ''} · ${m.category || ''} · Stock: ${m.currentStock || 0}</div>`;
+                div.addEventListener('mousedown', () => addItemRow(m));
+                dd.appendChild(div);
+            });
+            // "Create new" option
+            const createDiv = document.createElement('div');
+            createDiv.className = 'med-opt med-create';
+            createDiv.innerHTML = `<i class="bi bi-plus-circle me-2"></i>Create "<strong>${q}</strong>" as new medicine`;
+            createDiv.addEventListener('mousedown', () => openCreateModal(q));
+            dd.appendChild(createDiv);
+            dd.style.display = 'block';
+        }
+
+        function hideDrop() { document.getElementById('medDropdown').style.display = 'none'; }
+
+        // ── Add item row ──────────────────────────────────────────────────────────
+        function addItemRow(medicine) {
+            hideDrop();
+            document.getElementById('medSearchInput').value = '';
+            document.getElementById('emptyMsg').style.display = 'none';
+
+            const tbody = document.getElementById('itemsBody');
+            const gst = medicine.gstPercentage || 0;
+            const tr = document.createElement('tr');
+            tr.className = 'item-row';
+            tr.innerHTML = `
+            <td>
+                <input type="hidden" name="medicineIds" value="${medicine.id}">
+                <div class="fw-semibold" style="font-size:.85rem">${medicine.name}</div>
+                <div class="text-muted" style="font-size:.72rem">${medicine.genericName || ''}</div>
+            </td>
+            <td><input type="text"   name="batchNumbers"     class="form-control form-control-sm" placeholder="Batch#" value="${medicine.batchNumber || ''}"></td>
+            <td><input type="date"   name="expiryDates"      class="form-control form-control-sm" value="${medicine.expiryDate || ''}"></td>
+            <td><input type="date"   name="mfgDates"         class="form-control form-control-sm"></td>
+            <td><input type="number" name="quantities"        class="form-control form-control-sm calc-trigger" min="0" value="1" oninput="recalcRow(this.closest('tr'))"></td>
+            <td><input type="number" name="freeQuantities"   class="form-control form-control-sm" min="0" value="0"></td>
+            <td><input type="number" name="purchasePrices"   class="form-control form-control-sm pp-field calc-trigger" step="0.01" value="${medicine.purchasePrice || ''}" oninput="onPriceInput(this)"></td>
+            <td><input type="number" name="mrps"             class="form-control form-control-sm mrp-field" step="0.01" value="${medicine.mrp || ''}" oninput="onPriceInput(this)"></td>
+            <td>
+                <div class="input-group input-group-sm">
+                    <input type="number" name="salePrices" class="form-control sp-field" step="0.01"
+                           value="${medicine.salePrice || ''}" style="border-radius:8px 0 0 8px;">
+                    <button type="button" class="formula-toggle-btn"
+                            style="border:1px solid #dee2e6;border-left:none;border-radius:0 8px 8px 0;
+                                   background:#f8f9fa;padding:0 8px;cursor:pointer;font-size:.8rem;
+                                   white-space:nowrap;transition:all .2s;"
+                            onclick="toggleFormula(this)" title="Toggle price formula (⚡ = auto, off = manual)">
+                        ⚡
+                    </button>
+                </div>
+            </td>
+            <td><input type="number" name="discountPercents"  class="form-control form-control-sm calc-trigger" step="0.01" value="0" oninput="recalcRow(this.closest('tr'))"></td>
+            <td><input type="number" name="gstPercents"       class="form-control form-control-sm calc-trigger" step="0.01" value="${gst}" oninput="recalcRow(this.closest('tr'))"></td>
+            <td class="text-end fw-semibold taxable-cell">0.00</td>
+            <td class="text-end gst-cell">0.00</td>
+            <td class="text-end fw-bold amount-cell">0.00</td>
+            <td><button type="button" onclick="removeRow(this)" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-circle-fill fs-5"></i></button></td>
+        `;
+            tbody.appendChild(tr);
+            recalcRow(tr);
+            applyFormulaToRow(tr);  // auto-apply if formula selected
+            recalcTotal();
+        }
+
+        function removeRow(btn) {
+            btn.closest('tr').remove();
+            updateEmptyMsg();
+            recalcTotal();
+        }
+
+        function updateEmptyMsg() {
+            const tbody = document.getElementById('itemsBody');
+            document.getElementById('emptyMsg').style.display =
+                tbody.querySelectorAll('.item-row').length === 0 ? '' : 'none';
+        }
+
+        // ── Per-row calculation ───────────────────────────────────────────────────
+        function recalcRow(row) {
+            const qty = parseFloat(row.querySelector('[name="quantities"]')?.value) || 0;
+            const pp = parseFloat(row.querySelector('[name="purchasePrices"]')?.value) || 0;
+            const disc = parseFloat(row.querySelector('[name="discountPercents"]')?.value) || 0;
+            const gst = parseFloat(row.querySelector('[name="gstPercents"]')?.value) || 0;
+
+            const gross = qty * pp;
+            const discAmt = gross * disc / 100;
+            const taxable = gross - discAmt;
+            const gstAmt = taxable * gst / 100;
+            const total = taxable + gstAmt;
+
+            row.querySelector('.taxable-cell').textContent = taxable.toFixed(2);
+            row.querySelector('.gst-cell').textContent = gstAmt.toFixed(2);
+            row.querySelector('.amount-cell').textContent = total.toFixed(2);
+            recalcTotal();
+        }
+
+        // ── Total summary ─────────────────────────────────────────────────────────
+        function recalcTotal() {
+            let sub = 0, gst = 0, disc = 0;
+            document.querySelectorAll('#itemsBody .item-row').forEach(row => {
+                const qty = parseFloat(row.querySelector('[name="quantities"]')?.value) || 0;
+                const pp = parseFloat(row.querySelector('[name="purchasePrices"]')?.value) || 0;
+                const dPct = parseFloat(row.querySelector('[name="discountPercents"]')?.value) || 0;
+                const gPct = parseFloat(row.querySelector('[name="gstPercents"]')?.value) || 0;
+                const gross = qty * pp;
+                const dAmt = gross * dPct / 100;
+                const tax = gross - dAmt;
+                const gstAmt = tax * gPct / 100;
+                sub += tax;
+                gst += gstAmt;
+                disc += dAmt;
+            });
+
+            const transport = parseFloat(document.querySelector('[name="transportCharges"]')?.value) || 0;
+            const other = parseFloat(document.querySelector('[name="otherCharges"]')?.value) || 0;
+            const roundOff = parseFloat(document.querySelector('[name="roundOff"]')?.value) || 0;
+            const paid = parseFloat(document.getElementById('paidAmount')?.value) || 0;
+            const net = sub + gst + transport + other + roundOff;
+            const due = net - paid;
+
+            const half = gst / 2;
+            document.getElementById('sumSubtotal').textContent = '₹' + sub.toFixed(2);
+            document.getElementById('sumGst').textContent = '₹' + gst.toFixed(2);
+            document.getElementById('sumDisc').textContent = '-₹' + disc.toFixed(2);
+            document.getElementById('sumOther').textContent = '₹' + (transport + other + roundOff).toFixed(2);
+            document.getElementById('sumNet').textContent = '₹' + net.toFixed(2);
+            document.getElementById('sumPaid').textContent = '₹' + paid.toFixed(2);
+            document.getElementById('sumDue').textContent = '₹' + due.toFixed(2);
+
+            if (currentGstType === 'IGST') {
+                document.getElementById('sumIgst').textContent = '₹' + gst.toFixed(2);
+                document.getElementById('b_igst').textContent = '₹' + gst.toFixed(2);
+            } else {
+                document.getElementById('sumCgst').textContent = '₹' + half.toFixed(2);
+                document.getElementById('sumSgst').textContent = '₹' + half.toFixed(2);
+                document.getElementById('b_cgst').textContent = '₹' + half.toFixed(2);
+                document.getElementById('b_sgst').textContent = '₹' + half.toFixed(2);
+            }
+            document.getElementById('b_total_gst').textContent = '₹' + gst.toFixed(2);
+        }
+
+        // ── Create Medicine Quick Form ─────────────────────────────────────────────
+        const createModal = new bootstrap.Modal(document.getElementById('createMedicineModal'));
+
+        function openCreateModal(prefill) {
+            document.getElementById('cm_name').value = prefill || pendingSearch;
+            createModal.show();
+        }
+
+        function saveMedicineAndAdd() {
+            const payload = {
+                name: document.getElementById('cm_name').value.trim(),
+                genericName: document.getElementById('cm_generic').value.trim(),
+                category: document.getElementById('cm_category').value,
+                hsnCode: document.getElementById('cm_hsn').value.trim(),
+                gstPercentage: parseFloat(document.getElementById('cm_gst').value) || 0,
+                unitType: document.getElementById('cm_unit').value.trim(),
+                manufacturer: document.getElementById('cm_mfr').value.trim(),
+                barcode: document.getElementById('cm_barcode').value.trim(),
+                currentStock: 0
+            };
+            if (!payload.name) { alert('Please enter a medicine name.'); return; }
+
+            fetch('/purchase/api/medicine/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value
+                },
+                body: JSON.stringify(payload)
+            }).then(r => r.json()).then(med => {
+                createModal.hide();
+                addItemRow(med);
+            }).catch(() => alert('Failed to create medicine. Please try again.'));
+        }
+
+        // ── Init existing rows ────────────────────────────────────────────────────
+        document.querySelectorAll('#itemsBody .item-row').forEach(row => {
+            row.querySelectorAll('.calc-trigger').forEach(inp => {
+                inp.addEventListener('input', () => recalcRow(row));
+            });
+            recalcRow(row);
+        });
+        updateEmptyMsg();
+        updateGstColumn(currentGstType);
+        recalcTotal();
+
+        // Init supplier if pre-selected on edit
+        const suppSel = document.getElementById('supplierSelect');
+        if (suppSel.value) onSupplierChange(suppSel.value);
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // ── PRICE FORMULA ENGINE ────────────────────────────────────────────────
+        // ═══════════════════════════════════════════════════════════════════════
+
+        let activeFormulaId = null;   // currently selected formula ID (null = manual)
+        let formulaMap = {};          // id → {baseField, operation, percentage}
+
+        /** Load all formulas from API and populate the dropdown */
+        function loadFormulas() {
+            fetch('/price-formula/api/all')
+                .then(r => r.json())
+                .then(list => {
+                    const sel = document.getElementById('activeFormulaSelect');
+                    // Keep the manual option
+                    sel.innerHTML = '<option value="">— Manual (no formula) —</option>';
+                    list.forEach(f => {
+                        formulaMap[f.id] = f;
+                        const opt = document.createElement('option');
+                        opt.value = f.id;
+                        opt.textContent = (f.name || f.describe || (f.baseField === 'MRP' ? 'MRP' : 'Purchase') + (f.operation === 'SUBTRACT' ? ' − ' : ' + ') + f.percentage + '%');
+                        if (f.defaultFormula) {
+                            opt.textContent += ' ★';
+                            opt.selected = true;
+                            activeFormulaId = f.id;
+                        }
+                        sel.appendChild(opt);
+                    });
+                    // If a default was found, auto-apply to any existing rows
+                    if (activeFormulaId) {
+                        onFormulaChange();
+                    }
+                })
+                .catch(() => {/* ignore if formula API not available */ });
+        }
+
+        /** Called when user changes the formula dropdown */
+        function onFormulaChange() {
+            const sel = document.getElementById('activeFormulaSelect');
+            activeFormulaId = sel.value || null;
+
+            const badge = document.getElementById('formulaHeaderBadge');
+            if (activeFormulaId) {
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+                // Turn OFF all row toggles when reverting to manual
+                document.querySelectorAll('#itemsBody .item-row').forEach(row => {
+                    setRowFormulaState(row, false);
+                });
+                return;
+            }
+
+            // Apply formula to all current rows (but only if their toggle is ON or if formula just activated)
+            document.querySelectorAll('#itemsBody .item-row').forEach(row => {
+                setRowFormulaState(row, true);
+                applyFormulaToRow(row);
+            });
+        }
+
+        /** Toggle formula ON/OFF for a single row */
+        function toggleFormula(btn) {
+            const row = btn.closest('tr');
+            const isOn = btn.dataset.formulaOn === 'true';
+            if (!isOn && !activeFormulaId) {
+                // No formula selected — open formula page in new tab
+                if (confirm('No formula selected. Open Formula Master to create one?')) {
+                    window.open('/price-formula', '_blank');
+                }
+                return;
+            }
+            const newState = !isOn;
+            setRowFormulaState(row, newState);
+            if (newState) applyFormulaToRow(row);
+        }
+
+        /** Visually set formula state for a row and lock/unlock sale price */
+        function setRowFormulaState(row, on) {
+            const btn = row.querySelector('.formula-toggle-btn');
+            const spInput = row.querySelector('.sp-field');
+            if (!btn || !spInput) return;
+
+            btn.dataset.formulaOn = on ? 'true' : 'false';
+
+            if (on) {
+                btn.style.background = '#4f46e5';
+                btn.style.color = '#fff';
+                btn.style.borderColor = '#4f46e5';
+                btn.title = '⚡ Formula ON — click to switch to manual price';
+                spInput.readOnly = true;
+                spInput.style.background = '#eef2ff';
+                spInput.style.color = '#4f46e5';
+                spInput.style.fontWeight = '700';
+                spInput.placeholder = 'Auto';
+            } else {
+                btn.style.background = '#f8f9fa';
+                btn.style.color = '#6c757d';
+                btn.style.borderColor = '#dee2e6';
+                btn.title = '⚡ Formula OFF — click to enable auto-price';
+                spInput.readOnly = false;
+                spInput.style.background = '';
+                spInput.style.color = '';
+                spInput.style.fontWeight = '';
+                spInput.placeholder = '';
+            }
+        }
+
+        /** Compute sale price for a row using active formula */
+        function applyFormulaToRow(row) {
+            if (!activeFormulaId) return;
+
+            const btn = row.querySelector('.formula-toggle-btn');
+            // Only apply if toggle is ON (or not yet initialized)
+            if (btn && btn.dataset.formulaOn === 'false') return;
+
+            const pp = parseFloat(row.querySelector('.pp-field, [name="purchasePrices"]')?.value) || 0;
+            const mrp = parseFloat(row.querySelector('.mrp-field, [name="mrps"]')?.value) || 0;
+
+            // Compute locally using formulaMap to avoid a fetch per row
+            const formula = formulaMap[activeFormulaId];
+            if (formula) {
+                const base = formula.baseField === 'MRP' ? mrp : pp;
+                const pct = formula.percentage / 100;
+                const sp = formula.operation === 'SUBTRACT'
+                    ? Math.max(0, base - base * pct)
+                    : base + base * pct;
+
+                const spField = row.querySelector('.sp-field, [name="salePrices"]');
+                if (spField) {
+                    spField.value = sp.toFixed(2);
+                    setRowFormulaState(row, true);
+                }
+            }
+            recalcRow(row);
+        }
+
+        /** When purchase price or MRP changes, re-apply formula to that row if active */
+        function onPriceInput(input) {
+            const row = input.closest('tr');
+            if (row) {
+                const btn = row.querySelector('.formula-toggle-btn');
+                if (btn && btn.dataset.formulaOn === 'true') {
+                    applyFormulaToRow(row);
+                }
+                recalcRow(row);
+            }
+        }
+
+        // ── Init formulas on page load ─────────────────────────────────────────
+        loadFormulas();
+    </script>
+</body>
+
+</html>

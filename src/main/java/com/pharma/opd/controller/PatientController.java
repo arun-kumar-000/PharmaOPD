@@ -2,6 +2,7 @@ package com.pharma.opd.controller;
 
 import com.pharma.opd.model.Patient;
 import com.pharma.opd.repository.PatientRepository;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,7 +17,24 @@ public class PatientController {
     @Autowired
     private PatientRepository patientRepository;
 
-    private static final AtomicInteger uhidCounter = new AtomicInteger(1000);
+    private final AtomicInteger uhidCounter = new AtomicInteger(1000);
+
+    /** Seed from the max UHID in DB so restarts never duplicate */
+    @PostConstruct
+    public void initUhidCounter() {
+        patientRepository.findAll().stream()
+                .map(Patient::getUhid)
+                .filter(u -> u != null && u.startsWith("UHID-"))
+                .mapToInt(u -> {
+                    try {
+                        return Integer.parseInt(u.substring(5));
+                    } catch (Exception e) {
+                        return 0;
+                    }
+                })
+                .max()
+                .ifPresent(max -> uhidCounter.set(max + 1));
+    }
 
     @GetMapping("/list")
     public String list(@RequestParam(required = false) String search, Model model) {
@@ -73,5 +91,14 @@ public class PatientController {
     @ResponseBody
     public List<Patient> searchApi(@RequestParam String q) {
         return patientRepository.findByDeletedFalseAndNameContainingIgnoreCaseOrDeletedFalseAndMobileContaining(q, q);
+    }
+
+    @PostMapping("/api/create")
+    @ResponseBody
+    public Patient createApi(@RequestBody Patient patient) {
+        if (patient.getUhid() == null || patient.getUhid().isBlank()) {
+            patient.setUhid("UHID-" + uhidCounter.getAndIncrement());
+        }
+        return patientRepository.save(patient);
     }
 }

@@ -29,22 +29,22 @@ public class MainController {
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
         // Core stats
-        model.addAttribute("totalPatients", patientRepository.count());
+        model.addAttribute("totalPatients", patientRepository.countByDeletedFalse());
         model.addAttribute("totalDoctors", doctorRepository.count());
-        model.addAttribute("totalMedicines", medicineRepository.count());
+        model.addAttribute("totalMedicines", medicineRepository.countByDeletedFalse());
 
         // Sales stats
         LocalDateTime startOfDay = LocalDateTime.of(LocalDate.now(), LocalTime.MIDNIGHT);
         LocalDateTime endOfDay = LocalDateTime.of(LocalDate.now(), LocalTime.MAX);
-        Double todaySales = saleRepository.sumByDateRange(startOfDay, endOfDay);
+        Double todaySales = saleRepository.sumPaidSales(startOfDay, endOfDay);
         model.addAttribute("todaySales", todaySales != null ? todaySales : 0.0);
 
         // Alerts
-        model.addAttribute("lowStockMedicines", medicineRepository.findByCurrentStockLessThanEqual(10));
+        model.addAttribute("lowStockMedicines", medicineRepository.findByDeletedFalseAndCurrentStockLessThanEqual(10));
         model.addAttribute("expiringMedicines", medicineRepository.findExpiringBefore(LocalDate.now().plusDays(90)));
 
         // Recent registrations
-        model.addAttribute("recentPatients", patientRepository.findAll());
+        model.addAttribute("recentPatients", patientRepository.findByDeletedFalse());
 
         return "dashboard";
     }

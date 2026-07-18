@@ -53,4 +53,11 @@ public class Medicine {
     // Supplier
     private String supplierName;
     private String imagePath;
+    private boolean deleted = false;
+    private java.time.LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = java.time.LocalDateTime.now();
+    }
 }

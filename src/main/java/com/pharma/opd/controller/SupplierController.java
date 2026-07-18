@@ -16,7 +16,7 @@ public class SupplierController {
 
     @GetMapping("/list")
     public String list(Model model) {
-        model.addAttribute("suppliers", supplierRepository.findByActiveTrue());
+        model.addAttribute("suppliers", supplierRepository.findByDeletedFalse());
         return "supplier_list";
     }
 
@@ -36,5 +36,13 @@ public class SupplierController {
     public String edit(@PathVariable Long id, Model model) {
         model.addAttribute("supplier", supplierRepository.findById(id).orElseThrow());
         return "supplier_form";
+    }
+
+    @GetMapping("/delete/{id}")
+    public String delete(@PathVariable Long id) {
+        Supplier supplier = supplierRepository.findById(id).orElseThrow();
+        supplier.setDeleted(true);
+        supplierRepository.save(supplier);
+        return "redirect:/suppliers/list";
     }
 }

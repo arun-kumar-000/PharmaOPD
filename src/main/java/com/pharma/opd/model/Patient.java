@@ -59,10 +59,10 @@ public class Patient {
     private String emergencyContactName;
 
     private boolean deleted = false;
-    private LocalDateTime registrationDate;
+    private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
-        registrationDate = LocalDateTime.now();
+        createdAt = LocalDateTime.now();
     }
 }

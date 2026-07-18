@@ -29,7 +29,10 @@
             background: #0f172a;
             color: white;
             padding: 20px;
-            transition: all 0.3s;
+            transition: all 0.3s ease;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            z-index: 1050;
         }
 
         .sidebar .nav-link {
@@ -54,6 +57,54 @@
         .content {
             margin-left: 280px;
             padding: 40px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-toggle-btn {
+            display: none;
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 1.25rem;
+            cursor: pointer;
+            z-index: 1100;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1040;
+            backdrop-filter: blur(2px);
+        }
+
+        @media (max-width: 991.98px) {
+            .sidebar {
+                left: -280px;
+            }
+
+            .sidebar.show {
+                left: 0;
+            }
+
+            .content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .sidebar-toggle-btn {
+                display: inline-block;
+            }
+
+            .sidebar-overlay.show {
+                display: block;
+            }
         }
 
         .stat-card {
@@ -102,34 +153,50 @@
 </head>
 
 <body>
+    <!-- Overlay for mobile sidebar dismissal -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
     <div class="sidebar">
-        <div class="d-flex align-items-center mb-5 px-3">
+        <div class="d-flex align-items-center mb-4 px-3">
             <div class="bg-primary rounded-3 p-2 me-3"><i class="bi bi-hospital text-white fs-4"></i></div>
             <h4 class="mb-0 fw-bold">PHARMA<span class="text-primary">OPD</span></h4>
         </div>
         <nav class="nav flex-column">
             <a href="/dashboard" class="nav-link active"><i class="bi bi-speedometer2"></i> Dashboard</a>
-            <a href="/patients/list" class="nav-link"><i class="bi bi-people"></i> Patients (OPD)</a>
-            <a href="/opd/list" class="nav-link"><i class="bi bi-clipboard2-pulse"></i> OPD Ledger (Visits/Billing)</a>
+            <a href="/patients/list" class="nav-link"><i class="bi bi-people"></i> Patients</a>
+            <a href="/opd/list" class="nav-link"><i class="bi bi-clipboard2-pulse"></i> Visits</a>
             <a href="/doctors/list" class="nav-link"><i class="bi bi-person-badge"></i> Doctors</a>
-            <a href="/medicines/list" class="nav-link"><i class="bi bi-capsule"></i> Pharmacy Stock</a>
-            <a href="/purchase/list" class="nav-link"><i class="bi bi-bag-check"></i> Purchase</a>
+            <a href="/medicines/list" class="nav-link"><i class="bi bi-capsule"></i> Inventory</a>
+            <a href="/purchase/list" class="nav-link"><i class="bi bi-bag-check"></i> Purchases</a>
             <a href="/suppliers/list" class="nav-link"><i class="bi bi-truck"></i> Suppliers</a>
-            <a href="/billing/pos" class="nav-link"><i class="bi bi-cart-check"></i> POS Billing</a>
+            <a href="/price-formula" class="nav-link"><i class="bi bi-calculator"></i> Formulas</a>
+            <a href="/sales/pos" class="nav-link"><i class="bi bi-cart-check"></i> POS</a>
+            <a href="/sales/list" class="nav-link"><i class="bi bi-receipt-cutoff"></i> Sales</a>
             <a href="/accounting/expenses" class="nav-link"><i class="bi bi-wallet2"></i> Accounting</a>
             <a href="/reports" class="nav-link"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
-            <div class="mt-5 pt-5 opacity-50 small px-3">SYSTEM</div>
-            <a href="/logout" class="nav-link mt-2 text-danger"><i class="bi bi-box-arrow-right"></i> Logout</a>
+
+            <div class="mt-4 pt-4 opacity-50 small px-3">SYSTEM</div>
+            <form th:action="@{/logout}" method="post" class="m-0 p-0">
+                <button type="submit"
+                    class="nav-link mt-2 text-danger border-0 bg-transparent w-100 text-start align-items-center d-flex gap-2">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </button>
+            </form>
         </nav>
     </div>
 
     <div class="content">
-        <div class="d-flex justify-content-between align-items-center mb-5">
-            <div>
-                <h2 class="fw-bold mb-1">Clinic Overview</h2>
-                <p class="text-muted">Welcome back to PharmaOPD Administrator</p>
+        <div class="d-flex justify-content-between align-items-center mb-5 flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <button class="sidebar-toggle-btn" id="sidebarToggle">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div>
+                    <h2 class="fw-bold mb-1">Clinic Overview</h2>
+                    <p class="text-muted mb-0">Welcome back to PharmaOPD Administrator</p>
+                </div>
             </div>
-            <div class="d-flex gap-3">
+            <div class="d-flex gap-3 align-items-center">
                 <button class="btn btn-white bg-white shadow-sm rounded-pill px-4"><i class="bi bi-calendar3 me-2"></i>
                     May 29, 2026</button>
                 <div class="bg-white p-2 rounded-circle shadow-sm"><i class="bi bi-bell fs-5 px-1"></i></div>
@@ -199,7 +266,8 @@
                                     <td><span class="badge bg-light text-dark fw-normal border"
                                             th:text="${patient.uhid}">UHID-000</span></td>
                                     <td>-</td>
-                                    <td th:text="${#temporals.format(patient.registrationDate, 'hh:mm a')}">10:45 AM
+                                    <td
+                                        th:text="${patient.createdAt != null ? #temporals.format(patient.createdAt, 'hh:mm a') : '-'}">
                                     </td>
                                     <td><span
                                             class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">Registered</span>
@@ -233,7 +301,7 @@
                             <div>
                                 <div class="fw-bold" th:text="${med.name}"></div>
                                 <small>Expiry: <span
-                                        th:text="${#temporals.format(med.expiryDate, 'dd-MMM-yyyy')}"></span></small>
+                                        th:text="${med.expiryDate != null ? #temporals.format(med.expiryDate, 'dd-MMM-yyyy') : '-'}"></span></small>
                             </div>
                         </div>
                     </div>
@@ -247,6 +315,20 @@
             </div>
         </div>
     </div>
+    <script>
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const overlay = document.getElementById('sidebarOverlay');
+        const sidebar = document.querySelector('.sidebar');
+
+        if (toggleBtn && sidebar && overlay) {
+            const toggleSidebar = () => {
+                sidebar.classList.toggle('show');
+                overlay.classList.toggle('show');
+            };
+            toggleBtn.addEventListener('click', toggleSidebar);
+            overlay.addEventListener('click', toggleSidebar);
+        }
+    </script>
 </body>
 
 </html>

@@ -115,7 +115,9 @@
                 <div class="info-card p-4 h-100">
                     <h6 class="fw-bold mb-3" style="color:#7c3aed">Registration Info</h6>
                     <div class="info-item mb-3"><label>Registered On</label>
-                        <p th:text="${#temporals.format(patient.registrationDate, 'dd-MMM-yyyy')}"></p>
+                        <p
+                            th:text="${patient.createdAt != null ? #temporals.format(patient.createdAt, 'dd-MMM-yyyy') : '-'}">
+                        </p>
                     </div>
                     <div class="info-item mb-3"><label>Referred By</label>
                         <p th:text="${patient.referredBy ?: 'Self'}"></p>

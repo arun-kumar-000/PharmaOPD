@@ -11,4 +11,6 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             String mobile);
 
     boolean existsByUhidAndDeletedFalse(String uhid);
+
+    long countByDeletedFalse();
 }

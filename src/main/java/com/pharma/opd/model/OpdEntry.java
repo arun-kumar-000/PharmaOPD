@@ -19,6 +19,7 @@ public class OpdEntry {
     private Patient patient;
 
     private String tempPatientName; // Fallback if patient is not registered
+    private String alternateMobile; // Secondary contact
     private String uhid; // Derived from patient or generated for internal tracking
 
     @ManyToOne
@@ -34,6 +35,13 @@ public class OpdEntry {
     private String paymentMode; // CASH, UPI, CARD
     private String status; // ACTIVE, CANCELLED
     private String billingStatus; // UNPAID, PARTIAL, PAID
+
+    private String remarks;
+    private String tests;
+    private String prescriptionNotes;
+    private String followUp;
+
+    private Double discountAmount = 0.0; // Final bill level discount
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "opd_entry_id")
@@ -51,8 +59,11 @@ public class OpdEntry {
     }
 
     public void calculateTotals() {
-        this.medicineTotal = medicines.stream().mapToDouble(OpdMedicineItem::getTotalPrice).sum();
-        this.grandTotal = (consultationFees != null ? consultationFees : 0.0) + this.medicineTotal;
+        this.medicineTotal = medicines.stream().mapToDouble(i -> i.getTotalPrice() != null ? i.getTotalPrice() : 0.0)
+                .sum();
+        double rawTotal = (consultationFees != null ? consultationFees : 0.0) + this.medicineTotal;
+        double discount = (discountAmount != null ? discountAmount : 0.0);
+        this.grandTotal = Math.max(0, rawTotal - discount);
         this.balanceAmount = this.grandTotal - (paidAmount != null ? paidAmount : 0.0);
     }
 }

@@ -5,7 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface SupplierRepository extends JpaRepository<Supplier, Long> {
-    List<Supplier> findByActiveTrue();
+    List<Supplier> findByDeletedFalseAndActiveTrue();
 
-    List<Supplier> findByNameContainingIgnoreCase(String name);
+    List<Supplier> findByDeletedFalse();
+
+    List<Supplier> findByDeletedFalseAndNameContainingIgnoreCase(String name);
 }

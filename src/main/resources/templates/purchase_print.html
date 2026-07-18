@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title
+        th:text="${bill.type == 'INVOICE' ? 'Tax Invoice' : (bill.type == 'PURCHASE_ORDER' ? 'Purchase Order' : (bill.type == 'RETURN' ? 'Return Note' : 'Credit Note'))} + ' — ' + ${companyName}">
+        Print</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            color: #1e293b;
+            background: #fff;
+            font-size: 13px;
+        }
+
+        @page {
+            size: A4;
+            margin: 12mm 14mm;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: #fff;
+            }
+        }
+
+        /* ── No-print toolbar ── */
+        .print-toolbar {
+            background: #4f46e5;
+            color: #fff;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        .print-toolbar button {
+            background: #fff;
+            color: #4f46e5;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 20px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        /* ── Document ── */
+        .doc {
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 10mm;
+            background: #fff;
+        }
+
+        /* ── Header band ── */
+        .doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #4f46e5;
+        }
+
+        .company-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #4f46e5;
+        }
+
+        .company-sub {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .doc-title-box {
+            text-align: right;
+        }
+
+        .doc-type-label {
+            font-size: 17px;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .type-invoice {
+            background: #eef2ff;
+            color: #4338ca;
+        }
+
+        .type-po {
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .type-return {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .type-credit {
+            background: #fffbeb;
+            color: #b45309;
+        }
+
+        .doc-number {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* ── Meta grid ── */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            margin-bottom: 12px;
+        }
+
+        .meta-box {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .meta-box:nth-child(1) {
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+        }
+
+        .meta-box:nth-child(2) {
+            border-radius: 0 8px 8px 0;
+        }
+
+        .meta-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .meta-value {
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .meta-sub {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        /* ── Info row ── */
+        .info-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .info-chip {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 11px;
+        }
+
+        .info-chip b {
+            color: #374151;
+        }
+
+        /* ── GST badge ── */
+        .gst-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .gst-intra {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .gst-inter {
+            background: #fef9c3;
+            color: #b45309;
+        }
+
+        /* ── Reference banner ── */
+        .ref-banner {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 7px 12px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #15803d;
+        }
+
+        /* ── Items table ── */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .items-table thead {
+            background: #4f46e5;
+            color: #fff;
+        }
+
+        .items-table thead th {
+            padding: 7px 8px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 11px;
+        }
+
+        .items-table thead th.right {
+            text-align: right;
+        }
+
+        .items-table tbody tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .items-table tbody tr:hover {
+            background: #eef2ff;
+        }
+
+        .items-table tbody td {
+            padding: 7px 8px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .items-table tbody td.right {
+            text-align: right;
+        }
+
+        .items-table tfoot td {
+            padding: 7px 8px;
+            font-weight: 700;
+        }
+
+        /* ── Totals ── */
+        .totals-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 14px;
+        }
+
+        .totals-box {
+            width: 260px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 12px;
+        }
+
+        .total-row.final {
+            background: #4f46e5;
+            color: #fff;
+            border-radius: 0 0 8px 8px;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 8px 10px;
+        }
+
+        .total-row.gst-sub {
+            font-size: 11px;
+            color: #64748b;
+            padding: 3px 10px;
+        }
+
+        /* ── GST breakup ── */
+        .gst-breakup {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        .gst-breakup h6 {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-bottom: 8px;
+        }
+
+        .gst-breakup table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .gst-breakup table th {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 4px 8px;
+            text-align: left;
+            color: #64748b;
+        }
+
+        .gst-breakup table th.right {
+            text-align: right;
+        }
+
+        .gst-breakup table td {
+            padding: 4px 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .gst-breakup table td.right {
+            text-align: right;
+        }
+
+        /* ── Payment / terms ── */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .bottom-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 12px;
+        }
+
+        .bottom-box h6 {
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-bottom: 6px;
+        }
+
+        .bottom-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        /* ── Footer ── */
+        .doc-footer {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        .sign-box {
+            text-align: center;
+            border-top: 1px solid #94a3b8;
+            padding-top: 4px;
+            width: 120px;
+            font-size: 10px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Print Toolbar (hidden on print) -->
+    <div class="print-toolbar no-print">
+        <div>
+            <strong th:text="${companyName}">PharmaOPD</strong> —
+            <span
+                th:text="${bill.type == 'INVOICE' ? 'Tax Invoice' : (bill.type == 'PURCHASE_ORDER' ? 'Purchase Order' : (bill.type == 'RETURN' ? 'Return Note' : 'Credit Note'))}">Document</span>
+            #<span
+                th:text="${bill.invoiceNumber ?: bill.purchaseOrderNumber ?: bill.supplierInvoiceNumber ?: bill.id}"></span>
+        </div>
+        <div style="display:flex;gap:10px">
+            <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+            <button onclick="window.close()" style="background:#e5e7eb;color:#374151">✕ Close</button>
+        </div>
+    </div>
+
+    <div class="doc">
+
+        <!-- ── Header ── -->
+        <div class="doc-header">
+            <div>
+                <div class="company-name" th:text="${companyName}">PharmaOPD Medical Store</div>
+                <div class="company-sub">
+                    GSTIN: <span th:text="${companyGstin}">27AABCP1234A1Z5</span> |
+                    State: <span th:text="${companyState}">Maharashtra</span>
+                </div>
+                <div class="company-sub">License No. — | Contact: +91 XXXXXXXXXX</div>
+            </div>
+            <div class="doc-title-box">
+                <div class="doc-type-label"
+                    th:classappend="${bill.type == 'INVOICE' ? 'type-invoice' : (bill.type == 'PURCHASE_ORDER' ? 'type-po' : (bill.type == 'RETURN' ? 'type-return' : 'type-credit'))}"
+                    th:text="${bill.type == 'INVOICE' ? 'TAX INVOICE' : (bill.type == 'PURCHASE_ORDER' ? 'PURCHASE ORDER' : (bill.type == 'RETURN' ? 'RETURN NOTE' : 'CREDIT NOTE'))}">
+                </div>
+                <div class="doc-number">
+                    No: <strong
+                        th:text="${bill.invoiceNumber ?: bill.purchaseOrderNumber ?: bill.supplierInvoiceNumber ?: ('#' + bill.id)}"></strong>
+                </div>
+                <div class="doc-number">
+                    Date: <strong
+                        th:text="${bill.invoiceDate != null ? #temporals.format(bill.invoiceDate,'dd-MM-yyyy') : '-'}"></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Supplier + Bill Info ── -->
+        <div class="meta-grid">
+            <div class="meta-box">
+                <div class="meta-label">Supplier</div>
+                <div class="meta-value" th:text="${bill.supplier != null ? bill.supplier.name : 'N/A'}">—</div>
+                <div class="meta-sub" th:if="${bill.supplier != null and bill.supplier.address != null}"
+                    th:text="${bill.supplier.address}"></div>
+                <div class="meta-sub" th:if="${bill.supplier != null and bill.supplier.state != null}">
+                    State: <span th:text="${bill.supplier.state}"></span>
+                    <span th:if="${bill.supplier.gstin != null}"> | GSTIN: <span
+                            th:text="${bill.supplier.gstin}"></span></span>
+                </div>
+                <div class="meta-sub" th:if="${bill.supplier != null and bill.supplier.phone != null}">
+                    Ph: <span th:text="${bill.supplier.phone}"></span>
+                </div>
+            </div>
+            <div class="meta-box" style="border-left:1px solid #e2e8f0">
+                <div class="meta-label">Bill Details</div>
+                <div class="meta-sub mt-1">Supplier Inv No: <b th:text="${bill.supplierInvoiceNumber ?: '-'}"></b></div>
+                <div class="meta-sub">Purchase Date: <b
+                        th:text="${bill.purchaseDate != null ? #temporals.format(bill.purchaseDate,'dd-MM-yyyy') : '-'}"></b>
+                </div>
+                <div class="meta-sub" th:if="${bill.dueDate != null}">Due Date: <b
+                        th:text="${#temporals.format(bill.dueDate,'dd-MM-yyyy')}"></b></div>
+                <div class="meta-sub" th:if="${bill.creditDays != null and bill.creditDays > 0}">Credit Days: <b
+                        th:text="${bill.creditDays}"></b></div>
+                <div class="mt-1">
+                    <span class="gst-badge" th:classappend="${bill.gstType == 'IGST' ? 'gst-inter' : 'gst-intra'}"
+                        th:text="${bill.gstType == 'IGST' ? 'IGST (Inter-State)' : 'CGST+SGST (Intra-State)'}"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Reference Banner ── -->
+        <div th:if="${bill.referenceInvoiceNumber != null}" class="ref-banner">
+            🔗 Reference Document: <strong th:text="${bill.referenceInvoiceNumber}"></strong>
+            <span th:if="${bill.returnReason != null}"> — Reason: <em th:text="${bill.returnReason}"></em></span>
+        </div>
+
+        <!-- ── Items Table ── -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Medicine / Description</th>
+                    <th>HSN</th>
+                    <th>Batch</th>
+                    <th>Expiry</th>
+                    <th class="right">Qty</th>
+                    <th class="right">Free</th>
+                    <th class="right">Rate ₹</th>
+                    <th class="right">Disc %</th>
+                    <th class="right">Taxable ₹</th>
+                    <th class="right">GST %</th>
+                    <th th:if="${bill.gstType != 'IGST'}" class="right">CGST ₹</th>
+                    <th th:if="${bill.gstType != 'IGST'}" class="right">SGST ₹</th>
+                    <th th:if="${bill.gstType == 'IGST'}" class="right">IGST ₹</th>
+                    <th class="right">Amount ₹</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="item, idx : ${bill.items}">
+                    <td th:text="${idx.count}">1</td>
+                    <td>
+                        <div style="font-weight:600" th:text="${item.medicineName}"></div>
+                    </td>
+                    <td th:text="${item.hsnCode ?: '-'}"></td>
+                    <td th:text="${item.batchNumber ?: '-'}"></td>
+                    <td th:text="${item.expiryDate != null ? #temporals.format(item.expiryDate,'MM/yy') : '-'}"></td>
+                    <td class="right" th:text="${item.quantity ?: 0}"></td>
+                    <td class="right" th:text="${item.freeQuantity ?: 0}"></td>
+                    <td class="right"
+                        th:text="${item.purchasePrice != null ? #numbers.formatDecimal(item.purchasePrice,1,2) : '-'}">
+                    </td>
+                    <td class="right" th:text="${item.discountPercent != null ? item.discountPercent + '%' : '0%'}">
+                    </td>
+                    <td class="right"
+                        th:text="${item.taxableAmount != null ? #numbers.formatDecimal(item.taxableAmount,1,2) : '0.00'}">
+                    </td>
+                    <td class="right" th:text="${item.gstPercent != null ? item.gstPercent + '%' : '0%'}"></td>
+                    <!-- CGST + SGST -->
+                    <td th:if="${bill.gstType != 'IGST'}" class="right"
+                        th:text="${item.cgstAmount != null ? #numbers.formatDecimal(item.cgstAmount,1,2) : (item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount/2,1,2) : '0.00')}">
+                    </td>
+                    <td th:if="${bill.gstType != 'IGST'}" class="right"
+                        th:text="${item.sgstAmount != null ? #numbers.formatDecimal(item.sgstAmount,1,2) : (item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount/2,1,2) : '0.00')}">
+                    </td>
+                    <!-- IGST -->
+                    <td th:if="${bill.gstType == 'IGST'}" class="right"
+                        th:text="${item.igstAmount != null ? #numbers.formatDecimal(item.igstAmount,1,2) : (item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount,1,2) : '0.00')}">
+                    </td>
+                    <td class="right" style="font-weight:600"
+                        th:text="${item.amount != null ? #numbers.formatDecimal(item.amount,1,2) : '0.00'}"></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr style="background:#eef2ff">
+                    <td colspan="5" class="right" style="color:#64748b;font-size:11px">TOTAL</td>
+                    <td class="right"
+                        th:text="${bill.items != null ? bill.items.stream().mapToInt(i -> i.quantity != null ? i.quantity : 0).sum() : 0}">
+                    </td>
+                    <td class="right"
+                        th:text="${bill.items != null ? bill.items.stream().mapToInt(i -> i.freeQuantity != null ? i.freeQuantity : 0).sum() : 0}">
+                    </td>
+                    <td colspan="2"></td>
+                    <td class="right"
+                        th:text="${bill.subtotal != null ? #numbers.formatDecimal(bill.subtotal,1,2) : '0.00'}"></td>
+                    <td></td>
+                    <td th:if="${bill.gstType != 'IGST'}" class="right"
+                        th:text="${bill.totalCgstAmount != null ? #numbers.formatDecimal(bill.totalCgstAmount,1,2) : (bill.totalGstAmount != null ? #numbers.formatDecimal(bill.totalGstAmount/2,1,2) : '0.00')}">
+                    </td>
+                    <td th:if="${bill.gstType != 'IGST'}" class="right"
+                        th:text="${bill.totalSgstAmount != null ? #numbers.formatDecimal(bill.totalSgstAmount,1,2) : (bill.totalGstAmount != null ? #numbers.formatDecimal(bill.totalGstAmount/2,1,2) : '0.00')}">
+                    </td>
+                    <td th:if="${bill.gstType == 'IGST'}" class="right"
+                        th:text="${bill.totalGstAmount != null ? #numbers.formatDecimal(bill.totalGstAmount,1,2) : '0.00'}">
+                    </td>
+                    <td class="right"
+                        th:text="${bill.netAmount != null ? '₹' + #numbers.formatDecimal(bill.netAmount,1,2) : '—'}">
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ── Totals + GST Breakup in 2 columns ── -->
+        <div style="display:flex;gap:16px;margin-bottom:14px">
+
+            <!-- GST Breakup -->
+            <div class="gst-breakup" style="flex:1">
+                <h6>GST Breakup</h6>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>HSN/Medicine</th>
+                            <th class="right">Taxable</th>
+                            <th th:if="${bill.gstType != 'IGST'}" class="right">CGST</th>
+                            <th th:if="${bill.gstType != 'IGST'}" class="right">SGST</th>
+                            <th th:if="${bill.gstType == 'IGST'}" class="right">IGST</th>
+                            <th class="right">Total Tax</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="item : ${bill.items}">
+                            <td
+                                th:text="${item.medicineName + (item.hsnCode != null ? ' (' + item.hsnCode + ')' : '')}">
+                            </td>
+                            <td class="right"
+                                th:text="${item.taxableAmount != null ? #numbers.formatDecimal(item.taxableAmount,1,2) : '0.00'}">
+                            </td>
+                            <td th:if="${bill.gstType != 'IGST'}" class="right"
+                                th:text="${item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount/2,1,2) : '0.00'}">
+                            </td>
+                            <td th:if="${bill.gstType != 'IGST'}" class="right"
+                                th:text="${item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount/2,1,2) : '0.00'}">
+                            </td>
+                            <td th:if="${bill.gstType == 'IGST'}" class="right"
+                                th:text="${item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount,1,2) : '0.00'}">
+                            </td>
+                            <td class="right"
+                                th:text="${item.gstAmount != null ? #numbers.formatDecimal(item.gstAmount,1,2) : '0.00'}">
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals -->
+            <div class="totals-box">
+                <div class="total-row"><span>Subtotal (Taxable)</span><span
+                        th:text="${'₹' + #numbers.formatDecimal(bill.subtotal ?: 0,1,2)}"></span></div>
+                <div th:if="${bill.gstType != 'IGST'}">
+                    <div class="total-row gst-sub"><span>CGST</span><span
+                            th:text="${'₹' + #numbers.formatDecimal((bill.totalGstAmount ?: 0)/2,1,2)}"></span></div>
+                    <div class="total-row gst-sub"><span>SGST</span><span
+                            th:text="${'₹' + #numbers.formatDecimal((bill.totalGstAmount ?: 0)/2,1,2)}"></span></div>
+                </div>
+                <div th:if="${bill.gstType == 'IGST'}">
+                    <div class="total-row gst-sub"><span>IGST</span><span
+                            th:text="${'₹' + #numbers.formatDecimal(bill.totalGstAmount ?: 0,1,2)}"></span></div>
+                </div>
+                <div class="total-row"><span>Total GST</span><span
+                        th:text="${'₹' + #numbers.formatDecimal(bill.totalGstAmount ?: 0,1,2)}"></span></div>
+                <div class="total-row" th:if="${bill.transportCharges != null and bill.transportCharges > 0}">
+                    <span>Transport</span><span
+                        th:text="${'₹' + #numbers.formatDecimal(bill.transportCharges,1,2)}"></span>
+                </div>
+                <div class="total-row" th:if="${bill.otherCharges != null and bill.otherCharges > 0}">
+                    <span>Other</span><span th:text="${'₹' + #numbers.formatDecimal(bill.otherCharges,1,2)}"></span>
+                </div>
+                <div class="total-row" th:if="${bill.roundOff != null and bill.roundOff != 0}">
+                    <span>Round Off</span><span th:text="${'₹' + bill.roundOff}"></span>
+                </div>
+                <div class="total-row final">
+                    <span>NET PAYABLE</span>
+                    <span th:text="${'₹' + #numbers.formatDecimal(bill.netAmount ?: 0,1,2)}"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Payment + Terms ── -->
+        <div class="bottom-grid">
+            <div class="bottom-box">
+                <h6>Payment Details</h6>
+                <div class="bottom-row"><span>Mode</span><span th:text="${bill.paymentMode ?: '-'}"></span></div>
+                <div class="bottom-row"><span>Amount Paid</span><span
+                        th:text="${'₹' + #numbers.formatDecimal(bill.paidAmount ?: 0,1,2)}"></span></div>
+                <div class="bottom-row" style="font-weight:700">
+                    <span>Balance Due</span>
+                    <span th:text="${'₹' + #numbers.formatDecimal(bill.dueAmount ?: (bill.netAmount ?: 0),1,2)}"></span>
+                </div>
+                <div class="bottom-row" th:if="${bill.transactionRef != null}">
+                    <span>Ref / Cheque</span><span th:text="${bill.transactionRef}"></span>
+                </div>
+            </div>
+            <div class="bottom-box">
+                <h6>Terms &amp; Remarks</h6>
+                <div style="color:#64748b;font-size:11px;margin-bottom:4px" th:if="${bill.remarks != null}"
+                    th:text="${bill.remarks}"></div>
+                <div style="font-size:11px;color:#64748b">
+                    • Goods once sold will not be taken back.<br>
+                    • Subject to local jurisdiction.<br>
+                    • E &amp; OE (Errors &amp; Omissions Excepted)
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Footer ── -->
+        <div class="doc-footer">
+            <div>
+                Printed on: <span
+                    th:text="${printDate != null ? #temporals.format(printDate, 'dd-MM-yyyy HH:mm') : ''}"></span>
+                &nbsp;|&nbsp; This is a computer generated document.
+            </div>
+            <div style="display:flex;gap:30px;align-items:flex-end">
+                <div class="sign-box">Received By</div>
+                <div class="sign-box">Authorized Signatory</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Auto-trigger print dialog when opened directly
+        window.onload = function () {
+            // Small delay so fonts load
+            setTimeout(() => { /* user clicks the button */ }, 800);
+        };
+    </script>
+</body>
+
+</html>

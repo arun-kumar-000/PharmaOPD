@@ -54,7 +54,8 @@ public class SecurityConfig {
                         .logoutSuccessUrl("/login?logout=true")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"))
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**", "/api/**", "/billing/save"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**", "/api/**", "/billing/save",
+                        "/patients/api/**", "/opd/api/**"))
                 .headers(headers -> headers.frameOptions(frames -> frames.sameOrigin()));
         return http.build();
     }

@@ -30,6 +30,7 @@ public class Supplier {
     private Double runningBalance;
 
     private boolean active = true;
+    private boolean deleted = false;
     private LocalDateTime createdAt;
 
     @PrePersist
